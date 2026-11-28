@@ -1,0 +1,273 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest'
+import { screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import {
+  callTchaca,
+  newGame,
+  setHands,
+  skipTurn,
+} from '../../engine/__tests__/helpers'
+import { TEXT, cardName } from '../../i18n/pt-BR'
+import {
+  STARTER,
+  expectCardVisible,
+  facesOnScreen,
+  handFaceIds,
+  knownTable,
+  renderShell,
+} from './fixtures'
+
+const THIRD_CARD = /terceira posição.*Toque para escolher/
+const idsOnScreen = () => facesOnScreen().map((face) => face.dataset.cardId)
+const countOnScreen = (cardId: string) => idsOnScreen().filter((id) => id === cardId).length
+
+describe('turno pela interface', () => {
+  it('no primeiro turno já dá para pegar a carta virada no início', async () => {
+    const state = knownTable()
+    const actor = state.players[state.actorIndex]
+    const { user } = renderShell(state)
+    await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
+
+    expectCardVisible(STARTER)
+    expect(screen.getByRole('button', { name: /^Virar carta do monte/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^Espiar carta/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^Pegar do descarte/ })).toBeEnabled()
+  })
+
+  it('o primeiro jogador pode levar a carta virada no início para a mão', async () => {
+    const state = knownTable()
+    const actor = state.players[state.actorIndex]
+    const replaced = actor.hand[2].card
+    const { user } = renderShell(state)
+    await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
+
+    await user.click(screen.getByRole('button', { name: /^Pegar do descarte/ }))
+    await user.click(screen.getByRole('button', { name: THIRD_CARD }))
+
+    // A carta do início foi para a mão, e a que saiu virou o topo do descarte.
+    expect(handFaceIds()).toContain(STARTER.id)
+    expect(countOnScreen(STARTER.id)).toBe(1)
+    expectCardVisible(replaced)
+    expect(screen.getByRole('button', { name: TEXT.table.pass })).toBeInTheDocument()
+  })
+
+  it('sem carta no descarte, não dá para pegar dele', async () => {
+    const state = { ...knownTable(), discardPile: [] }
+    const actor = state.players[state.actorIndex]
+    const { user } = renderShell(state)
+    await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
+
+    expect(screen.getByRole('button', { name: /^Virar carta do monte/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^Espiar carta/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^Pegar do descarte/ })).toBeDisabled()
+  })
+
+  it('virar do monte mostra a carta e deixa trocar por uma da mão', async () => {
+    const state = knownTable()
+    const actor = state.players[state.actorIndex]
+    const flipped = state.drawPile[state.drawPile.length - 1]
+    const replaced = actor.hand[2].card
+    const { user } = renderShell(state)
+    await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
+
+    await user.click(screen.getByRole('button', { name: /^Virar carta do monte/ }))
+    expect(screen.getByRole('heading', { name: /Você virou/ })).toBeInTheDocument()
+    // A carta virada é pública: aparece uma vez, na mesa.
+    expect(countOnScreen(flipped.id)).toBe(1)
+    expect(screen.getByRole('button', { name: TEXT.table.discard })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: THIRD_CARD }))
+    // A carta virada foi para a mão, e a antiga virou o topo do descarte.
+    expect(countOnScreen(flipped.id)).toBe(1)
+    expectCardVisible(replaced)
+    expect(screen.getByRole('button', { name: TEXT.table.pass })).toBeInTheDocument()
+  })
+
+  it('descartar a carta virada deixa a mão como estava', async () => {
+    const state = knownTable()
+    const actor = state.players[state.actorIndex]
+    const flipped = state.drawPile[state.drawPile.length - 1]
+    const { user } = renderShell(state)
+    await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
+
+    await user.click(screen.getByRole('button', { name: /^Virar carta do monte/ }))
+    await user.click(screen.getByRole('button', { name: TEXT.table.discard }))
+
+    expectCardVisible(flipped)
+    for (const slot of actor.hand.filter((handSlot) => handSlot.knownByOwner)) {
+      expectCardVisible(slot.card)
+    }
+  })
+
+  it('pegar do descarte troca pela carta escolhida', async () => {
+    const before = skipTurn(knownTable())
+    const actor = before.players[before.actorIndex]
+    const replaced = actor.hand[1].card
+    const taken = before.discardPile[before.discardPile.length - 1]
+    const { user } = renderShell(before)
+    await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
+
+    await user.click(screen.getByRole('button', { name: /^Pegar do descarte/ }))
+    // A segunda carta já foi vista, então o botão a chama pelo nome e pela posição.
+    await user.click(
+      screen.getByRole('button', {
+        name: `${cardName(replaced)}, ${TEXT.table.position(1)} ${TEXT.table.tapToChoose}`,
+      }),
+    )
+
+    expect(countOnScreen(taken.id)).toBe(1)
+    expectCardVisible(replaced)
+    expect(screen.getByRole('button', { name: TEXT.table.pass })).toBeInTheDocument()
+  })
+
+  it('dá para cancelar a escolha e voltar às ações', async () => {
+    const state = skipTurn(knownTable())
+    const actor = state.players[state.actorIndex]
+    const { user } = renderShell(state)
+    await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
+
+    await user.click(screen.getByRole('button', { name: /^Espiar carta/ }))
+    expect(screen.getByRole('button', { name: TEXT.table.cancel })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: TEXT.table.cancel }))
+
+    expect(screen.getByRole('button', { name: /^Virar carta do monte/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: THIRD_CARD })).toBeNull()
+  })
+
+  it('quem já viu as quatro cartas não tem a opção de espiar', async () => {
+    const base = knownTable()
+    const actorIndex = base.actorIndex
+    const state = setHands(
+      base,
+      base.players.map((player, index) => ({
+        cards: player.hand.map((slot) => slot.card),
+        known: index === actorIndex ? [0, 1, 2, 3] : [0, 1],
+      })),
+    )
+    const actor = state.players[state.actorIndex]
+    const { user } = renderShell(state)
+    await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
+
+    expect(screen.getByRole('button', { name: /^Espiar carta/ })).toBeDisabled()
+  })
+})
+
+describe('tchaca-tchaca pela interface', () => {
+  it('pedir tchaca-tchaca pede confirmação', async () => {
+    const state = knownTable()
+    const actor = state.players[state.actorIndex]
+    const { user } = renderShell(state)
+    await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
+
+    // Antes de agir não há como pedir.
+    expect(screen.queryByRole('button', { name: TEXT.table.call })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: /^Espiar carta/ }))
+    await user.click(screen.getByRole('button', { name: THIRD_CARD }))
+
+    await user.click(screen.getByRole('button', { name: TEXT.table.call }))
+    expect(screen.getByRole('heading', { name: TEXT.table.callConfirm })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: TEXT.table.callNo }))
+    expect(screen.getByRole('button', { name: TEXT.table.call })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: TEXT.table.call }))
+    await user.click(screen.getByRole('button', { name: TEXT.table.callYes }))
+
+    // A rodada final foi anunciada na tela de passar o aparelho.
+    expect(screen.getByText(TEXT.pass.finalLap(actor.name))).toBeInTheDocument()
+    expect(facesOnScreen()).toHaveLength(0)
+  })
+
+  it('na volta final, os outros jogadores não podem pedir de novo', async () => {
+    // O primeiro jogador pediu e o segundo já jogou; falta o terceiro.
+    const state = skipTurn(callTchaca(knownTable()))
+    const callerId = state.tchaca?.callerId
+    const caller = state.players.find((player) => player.id === callerId)
+    if (!caller) throw new Error('Alguém deveria ter pedido tchaca-tchaca.')
+    const actor = state.players[state.actorIndex]
+    const { user } = renderShell(state)
+    await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
+    expect(screen.getByText(TEXT.table.finalLap(caller.name))).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Virar carta do monte/ }))
+    await user.click(screen.getByRole('button', { name: TEXT.table.discard }))
+
+    expect(screen.queryByRole('button', { name: TEXT.table.call })).toBeNull()
+    expect(screen.getByRole('button', { name: TEXT.table.pass })).toBeEnabled()
+  })
+})
+
+describe('olhada inicial', () => {
+  /** Cartas destacadas no placar: durante a olhada ninguém pode estar. */
+  const highlighted = () => document.querySelectorAll('ol[aria-label="Placar"] > li.bg-gold')
+
+  it('não é turno: cada um vê 2 cartas, ninguém é "da vez" e o primeiro jogador joga em seguida', async () => {
+    const state = newGame(4)
+    const first = state.players[state.firstPlayerIndex]
+    const order = state.lookOrder.map((index) => state.players[index])
+    const starter = state.discardPile[0]
+    const { user } = renderShell(state)
+
+    for (const [position, looker] of order.entries()) {
+      const isLast = position === order.length - 1
+
+      // Tela de passar o aparelho: diz quem pega, sem mostrar carta nem destacar alguém.
+      expect(
+        screen.getByRole('heading', { name: `Passe o aparelho para ${looker.name}` }),
+      ).toBeInTheDocument()
+      expect(screen.getByText(TEXT.pass.lookTitle)).toBeInTheDocument()
+      expect(
+        screen.getByText(new RegExp(`Já viram as cartas: ${position} de ${order.length}`)),
+      ).toBeInTheDocument()
+      expect(facesOnScreen()).toHaveLength(0)
+      expect(highlighted()).toHaveLength(0)
+
+      await user.click(screen.getByRole('button', { name: `Sou ${looker.name}` }))
+
+      // Tela de olhada: não há ação de turno e as quatro cartas estão viradas para
+      // baixo. A única carta aberta é a que foi virada no início, que é pública.
+      expect(screen.getByRole('heading', { name: TEXT.look.title })).toBeInTheDocument()
+      expect(screen.getByText(TEXT.look.pickTwo)).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: TEXT.table.yourTurn })).toBeNull()
+      expect(handFaceIds()).toHaveLength(0)
+      expect(idsOnScreen()).toEqual([starter.id])
+
+      await user.click(
+        screen.getByRole('button', { name: /quarta posição.*Toque para escolher/ }),
+      )
+      expect(screen.getByText(TEXT.look.pickOne)).toBeInTheDocument()
+      expectCardVisible(looker.hand[3].card)
+      // A carta já olhada não pode ser escolhida de novo.
+      expect(screen.queryByRole('button', { name: /quarta posição.*Toque para escolher/ })).toBeNull()
+
+      await user.click(
+        screen.getByRole('button', { name: /primeira posição.*Toque para escolher/ }),
+      )
+      // Na mão só aparecem as duas cartas que ele olhou.
+      expect(handFaceIds().sort()).toEqual(
+        [looker.hand[0].card.id, looker.hand[3].card.id].sort(),
+      )
+
+      if (!isLast) {
+        // Quem não é o último entrega o aparelho ao próximo da ordem.
+        expect(screen.getByText(TEXT.look.done)).toBeInTheDocument()
+        await user.click(
+          screen.getByRole('button', { name: TEXT.look.passTo(order[position + 1].name) }),
+        )
+      }
+    }
+
+    // O último da ordem é quem começa a rodada: terminou de olhar e já está na
+    // vez dele, sem botão para terminar nem para passar o aparelho.
+    expect(order[order.length - 1]).toBe(first)
+    expect(screen.getByRole('heading', { name: TEXT.table.yourTurn })).toBeInTheDocument()
+    expect(screen.queryByText(TEXT.look.done)).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Passar o aparelho para/ })).toBeNull()
+    expectCardVisible(first.hand[0].card)
+    expectCardVisible(first.hand[3].card)
+    expect(handFaceIds()).toHaveLength(2)
+    expect(highlighted()).toHaveLength(1)
+    expect(highlighted()[0]).toHaveTextContent(first.name)
+  })
+})

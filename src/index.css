@@ -1,0 +1,84 @@
+@import 'tailwindcss';
+
+/* Cores do tema. Cada variável vira um utilitário: bg-felt, text-cream etc. */
+@theme {
+  --color-felt: #0e5c46;
+  --color-felt-light: #157357;
+  --color-felt-dark: #083d2f;
+  --color-felt-deep: #052a21;
+  --color-cream: #f4efe2;
+  --color-cream-muted: #b9d4c8;
+  --color-gold: #f0b429;
+  --color-gold-dark: #b9840a;
+  --color-card: #fbf8f1;
+  --color-card-ink: #1b1f2a;
+  --color-card-red: #b5121b;
+  --color-card-back: #8c1d2f;
+  --color-card-back-dark: #5c1020;
+  --color-danger: #e5484d;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, var(--color-felt-light), transparent 60%),
+    linear-gradient(var(--color-felt), var(--color-felt-deep));
+  background-attachment: fixed;
+  color: var(--color-cream);
+  font-family:
+    system-ui,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Verso da carta: vinho com trama de losangos e filete cor de marfim. */
+.card-back {
+  background-color: var(--color-card-back);
+  background-image:
+    linear-gradient(45deg, var(--color-card-back-dark) 25%, transparent 25%, transparent 75%, var(--color-card-back-dark) 75%),
+    linear-gradient(45deg, var(--color-card-back-dark) 25%, transparent 25%, transparent 75%, var(--color-card-back-dark) 75%);
+  background-size: 10px 10px;
+  background-position:
+    0 0,
+    5px 5px;
+  box-shadow:
+    inset 0 0 0 3px var(--color-card),
+    inset 0 0 0 5px var(--color-card-back);
+}
+
+/* Botões. */
+.btn {
+  @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3 text-base font-semibold transition duration-150 select-none;
+  @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream;
+}
+.btn:disabled {
+  @apply cursor-not-allowed opacity-40;
+}
+.btn-primary {
+  @apply bg-gold text-card-ink hover:bg-amber-300 active:scale-95;
+}
+.btn-ghost {
+  @apply bg-white/10 text-cream hover:bg-white/20 active:scale-95;
+}
+.btn-call {
+  @apply bg-danger text-cream hover:bg-red-400 active:scale-95;
+}
+.btn-quiet {
+  @apply bg-transparent text-cream-muted hover:bg-white/10 hover:text-cream active:scale-95;
+}
+
+/* Painéis semitransparentes sobre o feltro. */
+.panel {
+  @apply rounded-2xl bg-felt-deep/60 p-4 ring ring-white/10;
+}

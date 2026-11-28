@@ -1,0 +1,312 @@
+// Todos os textos do jogo, em português. A interface não tem texto fora daqui.
+import type { Card, PublicEvent, Rank, Suit } from '../engine'
+
+export const GAME_NAME = 'Tchaca Tchaca'
+
+export const SUIT_SYMBOL: Record<Suit, string> = {
+  hearts: '♥',
+  diamonds: '♦',
+  spades: '♠',
+  clubs: '♣',
+}
+
+export const SUIT_NAME: Record<Suit, string> = {
+  hearts: 'copas',
+  diamonds: 'ouros',
+  spades: 'espadas',
+  clubs: 'paus',
+}
+
+/**
+ * Escrita que aparece na carta. As figuras e o Ás vão por extenso (o usuário
+ * preferiu assim); os números ficam como número.
+ */
+export const RANK_LABEL: Record<Rank, string> = {
+  A: 'Ás',
+  '2': '2',
+  '3': '3',
+  '4': '4',
+  '5': '5',
+  '6': '6',
+  '7': '7',
+  '8': '8',
+  '9': '9',
+  '10': '10',
+  J: 'Valete',
+  Q: 'Dama',
+  K: 'Rei',
+}
+
+export const RANK_NAME: Record<Rank, string> = {
+  A: 'Ás',
+  '2': 'Dois',
+  '3': 'Três',
+  '4': 'Quatro',
+  '5': 'Cinco',
+  '6': 'Seis',
+  '7': 'Sete',
+  '8': 'Oito',
+  '9': 'Nove',
+  '10': 'Dez',
+  J: 'Valete',
+  Q: 'Dama',
+  K: 'Rei',
+}
+
+/** Escrita curta da carta, como "Dama♥". Só para a face da carta; em textos, use `cardName`. */
+export function cardLabel(card: Card): string {
+  return `${RANK_LABEL[card.rank]}${SUIT_SYMBOL[card.suit]}`
+}
+
+/** Nome completo da carta, como "Rei de paus". */
+export function cardName(card: Card): string {
+  return `${RANK_NAME[card.rank]} de ${SUIT_NAME[card.suit]}`
+}
+
+export function isRedSuit(suit: Suit): boolean {
+  return suit === 'hearts' || suit === 'diamonds'
+}
+
+/** Posição da mão como as pessoas falam: primeira, segunda, terceira, quarta. */
+export function slotName(slot: number): string {
+  return ['primeira', 'segunda', 'terceira', 'quarta'][slot] ?? `${slot + 1}ª`
+}
+
+/**
+ * Transforma o histórico público em frases. As três etapas de uma espiada
+ * (aviso, compra e olhada) viram uma linha só.
+ */
+export function describeEvents(
+  events: readonly PublicEvent[],
+  nameOf: (playerId: string) => string,
+): string[] {
+  const lines: string[] = []
+  for (let index = 0; index < events.length; index++) {
+    const event = events[index]
+    const name = 'playerId' in event ? nameOf(event.playerId) : ''
+    switch (event.type) {
+      case 'discard-start':
+        lines.push(
+          `Uma carta do monte foi virada para começar o descarte: ${cardName(event.card)}.`,
+        )
+        break
+      case 'setup-peek':
+        lines.push(`${name} olhou a ${slotName(event.slot)} carta.`)
+        break
+      case 'setup-done':
+        break
+      case 'flip':
+        lines.push(`${name} virou do monte ${cardName(event.card)}.`)
+        break
+      case 'keep-flipped':
+        lines.push(
+          `${name} ficou com a carta virada e pôs ${cardName(event.discarded)} no descarte, ` +
+            `trocando a ${slotName(event.slot)} carta.`,
+        )
+        break
+      case 'discard-flipped':
+        lines.push(`${name} descartou ${cardName(event.card)}, que tinha virado do monte.`)
+        break
+      case 'peek-announce': {
+        const drawn = events[index + 1]
+        const looked = events[index + 2]
+        const complete =
+          drawn?.type === 'peek-discard' &&
+          looked?.type === 'peek-reveal' &&
+          drawn.playerId === event.playerId &&
+          looked.playerId === event.playerId
+        if (complete && drawn.type === 'peek-discard' && looked.type === 'peek-reveal') {
+          lines.push(
+            `${name} avisou que ia espiar, comprou e descartou ${cardName(drawn.card)} ` +
+              `e olhou a ${slotName(looked.slot)} carta.`,
+          )
+          index += 2
+        } else {
+          lines.push(`${name} avisou que vai espiar uma carta.`)
+        }
+        break
+      }
+      case 'peek-discard':
+        lines.push(`${name} comprou ${cardName(event.card)} do monte e descartou direto.`)
+        break
+      case 'peek-reveal':
+        lines.push(`${name} olhou a ${slotName(event.slot)} carta.`)
+        break
+      case 'take-discard':
+        lines.push(
+          `${name} pegou ${cardName(event.taken)} do descarte e pôs ${cardName(event.discarded)} ` +
+            `no lugar da ${slotName(event.slot)} carta.`,
+        )
+        break
+      case 'tchaca':
+        lines.push(`${name} pediu tchaca-tchaca!`)
+        break
+      case 'reshuffle':
+        lines.push('O monte estava vazio: o descarte foi embaralhado e virou o novo monte.')
+        break
+    }
+  }
+  return lines
+}
+
+export const TEXT = {
+  setup: {
+    title: 'Nova partida',
+    intro: 'De 4 a 6 pessoas no mesmo aparelho. Vence quem somar menos pontos.',
+    playerCount: 'Número de jogadores',
+    player: (index: number) => `Jogador ${index}`,
+    defaultName: (index: number) => `Jogador ${index}`,
+    names: 'Nomes',
+    scoreLimit: 'Pontuação-limite',
+    scoreLimitHint:
+      'Quando alguém chega a esse total, a partida acaba e ganha quem tiver menos pontos.',
+    customLimit: 'Outro valor',
+    start: 'Começar partida',
+    rules: 'Como jogar',
+    nameTaken: 'Cada jogador precisa de um nome diferente.',
+    nameBlank: 'Todo jogador precisa de um nome.',
+    limitInvalid: 'A pontuação-limite precisa ser um número inteiro maior que zero.',
+  },
+  pass: {
+    handOver: (name: string) => `Passe o aparelho para ${name}`,
+    lookTitle: 'Olhada inicial',
+    lookHint: (name: string) => `${name}, veja 2 das suas 4 cartas.`,
+    lookThenPlay: (name: string) =>
+      `${name}, veja 2 das suas 4 cartas. Depois, você começa a jogar.`,
+    lookProgress: (done: number, total: number) => `Já viram as cartas: ${done} de ${total}`,
+    turnHint: (name: string) => `É a vez de ${name}.`,
+    finalLap: (name: string) => `Rodada final: ${name} pediu tchaca-tchaca.`,
+    roundOver: (round: number) => `Rodada ${round} encerrada`,
+    roundOverHint: 'Todas as cartas serão mostradas. Deixe o aparelho ao alcance de todos.',
+    gameOver: 'Fim de jogo',
+    gameOverHint: 'Deixe o aparelho ao alcance de todos para ver o resultado.',
+    confirm: (name: string) => `Sou ${name}`,
+    reveal: 'Ver o resultado',
+    recent: 'O que aconteceu',
+    nothingYet: 'Ainda não aconteceu nada nesta partida.',
+  },
+  table: {
+    round: (round: number) => `Rodada ${round}`,
+    standings: 'Placar',
+    opponents: 'Adversários',
+    center: 'Monte e descarte',
+    drawPile: 'Monte',
+    discardPile: 'Descarte',
+    flipped: 'Carta virada',
+    cardCount: (count: number) => (count === 1 ? '1 carta' : `${count} cartas`),
+    /** Nome da carta que está no topo do descarte, para dar para ler mesmo quando a carta é pequena. */
+    discardTop: (card: Card, count: number) => `${cardName(card)}, ${count === 1 ? '1 carta' : `${count} cartas`}`,
+    emptyDiscard: 'vazio',
+    yourHand: 'Sua mão',
+    position: (slot: number) => `${slotName(slot)} posição`,
+    hiddenCard: (slot: number) => `Carta virada para baixo, ${slotName(slot)} posição`,
+    tapToChoose: 'Toque para escolher.',
+    yourTurn: 'É a sua vez. Escolha uma ação.',
+    panel: 'Ações do turno',
+    flip: 'Virar carta do monte',
+    flipHint: 'A carta aparece para todos. Você troca por uma sua ou descarta.',
+    peek: 'Espiar carta',
+    peekHint: 'Você compra e descarta uma carta, e olha uma das suas que está para baixo.',
+    takeDiscard: 'Pegar do descarte',
+    takeDiscardHint: 'A carta do topo entra na sua mão no lugar de uma carta sua.',
+    pickPeek: 'Toque na carta virada para baixo que você quer olhar.',
+    pickSwap: (card: Card) =>
+      `Toque na carta da sua mão que sai no lugar de ${cardName(card)}.`,
+    cancel: 'Cancelar',
+    decide: (card: Card) => `Você virou ${cardName(card)}.`,
+    decideHint: 'Toque na carta da sua mão que sai no lugar dela, ou descarte.',
+    discard: 'Descartar esta carta',
+    turnDone: 'Ação feita. Passa a vez ou pede tchaca-tchaca?',
+    pass: 'Passar a vez',
+    call: 'Tchaca-tchaca!',
+    callConfirm: 'Pedir tchaca-tchaca?',
+    callWarning:
+      'Cada outro jogador ainda joga um turno. Se você não tiver a menor soma, seus pontos dobram. Em caso de empate na menor soma, você zera.',
+    callYes: 'Sim, tchaca-tchaca!',
+    callNo: 'Melhor não',
+    finalLap: (name: string) =>
+      `${name} pediu tchaca-tchaca. Depois da última volta, a rodada acaba.`,
+  },
+  look: {
+    title: 'Olhada inicial',
+    intro:
+      'Antes de jogar, cada um vê 2 das próprias cartas. Elas continuam visíveis só para o dono.',
+    discardTitle: 'Descarte',
+    discardStart: (card: Card) =>
+      `Carta virada no início: ${cardName(card)}. Ela começa o descarte, e quem começa a rodada já pode pegá-la.`,
+    pickTwo: 'Toque nas 2 cartas que você quer ver.',
+    pickOne: 'Escolha mais uma carta para ver.',
+    done: 'Estas são as suas cartas.',
+    lastOne: 'Você é quem começa a rodada: depois de ver as cartas, já é a sua vez.',
+    passTo: (name: string) => `Passar o aparelho para ${name}`,
+  },
+  log: {
+    title: 'Histórico',
+  },
+  summary: {
+    title: (round: number) => `Fim da rodada ${round}`,
+    caller: (name: string) => `${name} pediu tchaca-tchaca.`,
+    callerBadge: 'pediu tchaca-tchaca',
+    cards: 'Cartas',
+    hand: 'Mão',
+    zero: 'Zerou',
+    double: 'Dobrou',
+    points: (count: number) => (count === 1 ? '1 ponto' : `${count} pontos`),
+    earned: (count: number) => `+${count}`,
+    total: (count: number) => (count === 1 ? 'Total: 1 ponto' : `Total: ${count} pontos`),
+    next: 'Próxima rodada',
+    tiebreak: 'Empate na liderança: mais uma rodada valendo o desempate.',
+  },
+  gameOver: {
+    title: 'Fim de jogo',
+    wins: (name: string) => `${name} venceu!`,
+    lastRound: 'Como ficou a última rodada',
+    standings: 'Classificação final',
+    again: 'Jogar de novo',
+  },
+  rules: {
+    title: 'Como jogar',
+    close: 'Fechar',
+  },
+  error: {
+    title: 'Algo deu errado',
+    hint: 'A partida não conseguiu continuar. Você pode recomeçar.',
+    retry: 'Recomeçar',
+  },
+} as const
+
+export const RULES: readonly { title: string; text: string; items?: readonly string[] }[] = [
+  {
+    title: 'Objetivo',
+    text: 'Ter a menor soma de pontos. Quando a partida acaba, vence quem somou menos.',
+  },
+  {
+    title: 'As cartas',
+    text: 'Dois baralhos, 104 cartas. Ás vale 1, os números valem o valor da carta, Valete e Dama valem 10 e Rei vale 0.',
+  },
+  {
+    title: 'Começo da rodada',
+    text: 'Uma carta do monte é virada para começar o descarte. Depois, cada jogador recebe 4 cartas viradas para baixo e olha 2 delas. A olhada não é um turno: todos olham antes da primeira ação, e quem começa a rodada olha por último e já joga. Ele já pode pegar a carta do descarte. Só o dono vê as cartas que já olhou.',
+  },
+  {
+    title: 'O turno',
+    text: 'No seu turno, escolha uma ação:',
+    items: [
+      'Virar carta do monte: a carta aparece para todos. Você troca por uma carta sua ou a descarta.',
+      'Espiar: você avisa que vai olhar, compra uma carta e a descarta direto, e vira uma carta sua que estava para baixo.',
+      'Pegar do descarte: a carta do topo do descarte entra na sua mão no lugar de uma carta sua.',
+    ],
+  },
+  {
+    title: 'Tchaca-tchaca',
+    text: 'Depois de agir, você pode pedir tchaca-tchaca. Cada outro jogador joga mais um turno e a rodada acaba. Se você tiver a menor soma (vale empate), fica com 0 pontos. Se não tiver, seus pontos dobram.',
+  },
+  {
+    title: 'Placar',
+    text: 'No fim da rodada, a soma das suas cartas entra no placar. Quando alguém atinge a pontuação-limite, a partida acaba e vence quem tiver menos pontos. Se a liderança empatar, vem mais uma rodada.',
+  },
+  {
+    title: 'Monte vazio',
+    text: 'O descarte, menos a carta do topo, é embaralhado e vira o novo monte.',
+  },
+]

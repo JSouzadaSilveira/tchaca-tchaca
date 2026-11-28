@@ -1,0 +1,48 @@
+// Monte, descarte e a carta virada da ação 1, no centro da mesa.
+import type { ReactNode } from 'react'
+import type { Card } from '../../engine'
+import { TEXT, cardName } from '../../i18n/pt-BR'
+import { CardBack, CardFace } from './Card'
+
+interface PilesProps {
+  drawCount: number
+  discardTop: Card | null
+  discardCount: number
+  flipped: Card | null
+}
+
+export function Piles({ drawCount, discardTop, discardCount, flipped }: PilesProps) {
+  return (
+    <div className="flex flex-wrap items-end justify-center gap-4 sm:gap-8">
+      <Pile label={TEXT.table.drawPile} note={TEXT.table.cardCount(drawCount)}>
+        <CardBack className="w-20 sm:w-24 lg:w-32" />
+      </Pile>
+      <Pile
+        label={TEXT.table.discardPile}
+        // O nome por extenso dá para ler mesmo quando a carta é pequena.
+        note={discardTop ? TEXT.table.discardTop(discardTop, discardCount) : TEXT.table.emptyDiscard}
+      >
+        {discardTop ? (
+          <CardFace card={discardTop} className="w-20 sm:w-24 lg:w-32" />
+        ) : (
+          <div className="aspect-5/7 w-20 rounded-lg border-2 border-dashed border-white/25 sm:w-24 lg:w-32" />
+        )}
+      </Pile>
+      {flipped && (
+        <Pile label={TEXT.table.flipped} note={cardName(flipped)}>
+          <CardFace card={flipped} className="w-24 ring-4 ring-gold sm:w-28 lg:w-36" />
+        </Pile>
+      )}
+    </div>
+  )
+}
+
+function Pile({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-1">
+      {children}
+      <span className="text-sm font-semibold">{label}</span>
+      {note && <span className="max-w-40 text-center text-xs text-cream-muted">{note}</span>}
+    </div>
+  )
+}

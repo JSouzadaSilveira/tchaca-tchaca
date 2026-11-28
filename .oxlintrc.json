@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  },
+  "overrides": [
+    {
+      "files": ["src/engine/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react",
+                "message": "O motor não pode depender de React: ele também roda no servidor."
+              },
+              {
+                "name": "react-dom",
+                "message": "O motor não pode depender de React: ele também roda no servidor."
+              },
+              {
+                "name": "../app/*",
+                "message": "O motor não pode importar a interface."
+              },
+              {
+                "name": "../i18n/*",
+                "message": "O motor não pode importar textos da interface."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
