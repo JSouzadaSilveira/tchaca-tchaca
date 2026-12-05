@@ -2,7 +2,7 @@
 
 Jogo de baralho para 4 a 6 pessoas, jogado no mesmo aparelho. O objetivo é terminar com a menor soma de pontos.
 
-Este projeto cobre as Fases 1 e 2 do plano: o motor de regras em TypeScript puro, com testes automatizados, e um protótipo jogável que serve para validar as regras em partidas reais.
+Este projeto cobre as Fases 1 e 2 do plano (rascunho em `docs/plano.md`): o motor de regras em TypeScript puro, com testes automatizados, e um protótipo jogável que serve para validar as regras em partidas reais.
 
 ## Como rodar
 
@@ -63,3 +63,4 @@ src/
 - O motor devolve um estado novo a cada jogada. `viewFor(state, playerId)`, em `src/engine/view.ts`, monta a visão de cada jogador: as cartas que ele não deveria ver nem existem nessa visão.
 - A interface só é desenhada a partir dessa visão. Isso permite que, na Fase 4, o servidor mande a mesma visão para cada jogador.
 - Os testes do motor ficam em `src/engine/__tests__` e incluem 300 partidas completas jogadas por um jogador que escolhe jogadas ao acaso. Os testes da interface ficam em `src/app/__tests__`.
+- Para quem desenvolve com IA, `CLAUDE.md` na raiz traz as orientações do projeto; `docs/plano.md`, o plano de fases.
