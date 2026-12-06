@@ -335,6 +335,10 @@ export const TEXT = {
       intro: 'Crie uma sala e chame os amigos: cada um joga do próprio aparelho.',
       name: 'Seu nome',
       nameRequired: 'Digite o seu nome.',
+      // O que fazer primeiro: as configurações de sala só aparecem para quem cria.
+      mode: 'Criar ou entrar',
+      modeCreate: 'Criar',
+      modeJoin: 'Entrar',
       create: 'Criar sala',
       turnTime: 'Tempo por turno',
       turnTimeHint:

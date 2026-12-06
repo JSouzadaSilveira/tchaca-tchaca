@@ -128,6 +128,8 @@ describe('lobby online', () => {
     expect(sockets[0].sentPayloads()).toEqual([])
 
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+    // Quem entra troca o modo: as configurações de sala nem aparecem.
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.modeJoin }))
     await user.type(screen.getByLabelText(TEXT.online.lobby.code), 'zz9')
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.join }))
 
@@ -135,10 +137,33 @@ describe('lobby online', () => {
     expect(sockets[0].sentPayloads()).toEqual([{ type: 'join', code: 'ZZ9', name: 'Ana' }])
   })
 
+  it('só quem cria vê as configurações de sala; quem entra vê só o código', async () => {
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+
+    // No modo criar (padrão): regra da casa à vista, código de fora.
+    expect(screen.getByRole('button', { name: '15' })).toBeInTheDocument()
+    expect(screen.queryByLabelText(TEXT.online.lobby.code)).toBeNull()
+
+    // Trocou para entrar: só o código; nenhuma configuração de sala.
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.modeJoin }))
+    expect(screen.getByLabelText(TEXT.online.lobby.code)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '15' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '25' })).toBeNull()
+    expect(screen.queryByLabelText(TEXT.setup.customLimit)).toBeNull()
+
+    // E voltou: as configurações retornam com o que foi escolhido antes.
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.modeCreate }))
+    expect(screen.queryByLabelText(TEXT.online.lobby.code)).toBeNull()
+    expect(screen.getByRole('button', { name: '15' })).toBeInTheDocument()
+  })
+
   it('recusa de sala desconhecida vira mensagem amigável e limpa a sessão', async () => {
     const { user, sockets } = renderOnline()
     serverOpen(sockets[0])
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.modeJoin }))
     await user.type(screen.getByLabelText(TEXT.online.lobby.code), 'ABCD')
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.join }))
 

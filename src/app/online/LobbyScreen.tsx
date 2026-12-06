@@ -19,9 +19,13 @@ interface LobbyScreenProps {
   onExit: () => void
 }
 
+/** O que o usuário veio fazer: as configurações de sala só existem ao criar. */
+type LobbyMode = 'create' | 'join'
+
 export function LobbyScreen({ onExit }: LobbyScreenProps) {
   const { conn, send, dismissError } = useOnline()
   const [name, setName] = useState(() => loadSession()?.name ?? '')
+  const [mode, setMode] = useState<LobbyMode>('create')
   const [code, setCode] = useState('')
   const [turnChoice, setTurnChoice] = useState(DEFAULT_TURN_SECONDS)
   // O "outro valor" só vale enquanto o campo estiver preenchido.
@@ -65,6 +69,7 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
       </header>
 
       <section className="panel flex flex-col gap-3">
+        {/* Identidade primeiro: vale para criar e para entrar. */}
         <label className="flex flex-col gap-1">
           <span className="text-sm text-cream-muted">{TEXT.online.lobby.name}</span>
           <input
@@ -82,106 +87,122 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
           </p>
         )}
 
-        <h2 className="font-bold">{TEXT.online.lobby.turnTime}</h2>
+        {/* O caminho escolhe o que a tela mostra: só quem cria vê a regra da
+            casa; quem entra só precisa do código. */}
         <Segmented
-          label={TEXT.online.lobby.turnTime}
-          value={usingCustomTurn ? null : turnChoice}
-          columns={4}
-          options={TURN_OPTIONS.map((option) => ({
-            value: option,
-            label: option === 0 ? TEXT.online.lobby.turnUnlimited : String(option),
-          }))}
-          onChange={(option) => {
-            setTurnChoice(option)
-            setCustomTurn('')
-          }}
+          label={TEXT.online.lobby.mode}
+          value={mode}
+          options={[
+            { value: 'create', label: TEXT.online.lobby.modeCreate },
+            { value: 'join', label: TEXT.online.lobby.modeJoin },
+          ]}
+          onChange={setMode}
         />
-        <label className="flex items-center gap-3 text-sm text-cream-muted">
-          <span>{TEXT.online.lobby.customTurnTime}</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            value={customTurn}
-            aria-label={TEXT.online.lobby.customTurnTime}
-            onChange={(event) => setCustomTurn(event.target.value)}
-            className={`${inputClass} w-24`}
-          />
-          <span className="text-xs">{TEXT.online.room.turnTime(turnSeconds)}</span>
-        </label>
-        <p className="text-xs text-cream-muted">{TEXT.online.lobby.turnTimeHint}</p>
-        {turnInvalid && (
-          <p role="alert" className="text-sm text-danger">
-            {TEXT.setup.limitInvalid}
-          </p>
-        )}
 
-        <h2 className="font-bold">{TEXT.setup.scoreLimit}</h2>
-        <Segmented
-          label={TEXT.setup.scoreLimit}
-          value={usingCustomLimit ? null : limitChoice}
-          options={LIMIT_OPTIONS.map((option) => ({ value: option, label: String(option) }))}
-          onChange={(option) => {
-            setLimitChoice(option)
-            setCustomLimit('')
-          }}
-        />
-        <label className="flex items-center gap-3 text-sm text-cream-muted">
-          <span>{TEXT.setup.customLimit}</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            value={customLimit}
-            aria-label={TEXT.setup.customLimit}
-            onChange={(event) => setCustomLimit(event.target.value)}
-            className={`${inputClass} w-24`}
-          />
-        </label>
-        <p className="text-xs text-cream-muted">{TEXT.setup.scoreLimitHint}</p>
-        {limitInvalid && (
-          <p role="alert" className="text-sm text-danger">
-            {TEXT.setup.limitInvalid}
-          </p>
-        )}
+        {mode === 'create' ? (
+          <>
+            <h2 className="font-bold">{TEXT.online.lobby.turnTime}</h2>
+            <Segmented
+              label={TEXT.online.lobby.turnTime}
+              value={usingCustomTurn ? null : turnChoice}
+              columns={4}
+              options={TURN_OPTIONS.map((option) => ({
+                value: option,
+                label: option === 0 ? TEXT.online.lobby.turnUnlimited : String(option),
+              }))}
+              onChange={(option) => {
+                setTurnChoice(option)
+                setCustomTurn('')
+              }}
+            />
+            <label className="flex items-center gap-3 text-sm text-cream-muted">
+              <span>{TEXT.online.lobby.customTurnTime}</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={customTurn}
+                aria-label={TEXT.online.lobby.customTurnTime}
+                onChange={(event) => setCustomTurn(event.target.value)}
+                className={`${inputClass} w-24`}
+              />
+              <span className="text-xs">{TEXT.online.room.turnTime(turnSeconds)}</span>
+            </label>
+            <p className="text-xs text-cream-muted">{TEXT.online.lobby.turnTimeHint}</p>
+            {turnInvalid && (
+              <p role="alert" className="text-sm text-danger">
+                {TEXT.setup.limitInvalid}
+              </p>
+            )}
 
-        <button
-          type="button"
-          className="btn btn-primary text-lg"
-          disabled={nameBlank || turnInvalid || limitInvalid || offline}
-          onClick={create}
-        >
-          {TEXT.online.lobby.create}
-        </button>
-      </section>
+            <h2 className="font-bold">{TEXT.setup.scoreLimit}</h2>
+            <Segmented
+              label={TEXT.setup.scoreLimit}
+              value={usingCustomLimit ? null : limitChoice}
+              options={LIMIT_OPTIONS.map((option) => ({ value: option, label: String(option) }))}
+              onChange={(option) => {
+                setLimitChoice(option)
+                setCustomLimit('')
+              }}
+            />
+            <label className="flex items-center gap-3 text-sm text-cream-muted">
+              <span>{TEXT.setup.customLimit}</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={customLimit}
+                aria-label={TEXT.setup.customLimit}
+                onChange={(event) => setCustomLimit(event.target.value)}
+                className={`${inputClass} w-24`}
+              />
+            </label>
+            <p className="text-xs text-cream-muted">{TEXT.setup.scoreLimitHint}</p>
+            {limitInvalid && (
+              <p role="alert" className="text-sm text-danger">
+                {TEXT.setup.limitInvalid}
+              </p>
+            )}
 
-      <section className="panel flex flex-col gap-3">
-        <h2 className="font-bold">{TEXT.online.lobby.hasCode}</h2>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-cream-muted">{TEXT.online.lobby.code}</span>
-          <input
-            type="text"
-            value={code}
-            maxLength={8}
-            autoComplete="off"
-            aria-label={TEXT.online.lobby.code}
-            onChange={(event) => setCode(event.target.value.toUpperCase())}
-            className={`${inputClass} tracking-widest uppercase`}
-          />
-        </label>
-        {codeBlank && (
-          <p role="alert" className="text-sm text-danger">
-            {TEXT.online.lobby.codeRequired}
-          </p>
+            <button
+              type="button"
+              className="btn btn-primary text-lg"
+              disabled={nameBlank || turnInvalid || limitInvalid || offline}
+              onClick={create}
+            >
+              {TEXT.online.lobby.create}
+            </button>
+          </>
+        ) : (
+          <>
+            <h2 className="font-bold">{TEXT.online.lobby.hasCode}</h2>
+            <label className="flex flex-col gap-1">
+              <span className="text-sm text-cream-muted">{TEXT.online.lobby.code}</span>
+              <input
+                type="text"
+                value={code}
+                maxLength={8}
+                autoComplete="off"
+                aria-label={TEXT.online.lobby.code}
+                onChange={(event) => setCode(event.target.value.toUpperCase())}
+                className={`${inputClass} tracking-widest uppercase`}
+              />
+            </label>
+            {codeBlank && (
+              <p role="alert" className="text-sm text-danger">
+                {TEXT.online.lobby.codeRequired}
+              </p>
+            )}
+            <button
+              type="button"
+              className="btn btn-primary text-lg"
+              disabled={nameBlank || codeBlank || offline}
+              onClick={join}
+            >
+              {TEXT.online.lobby.join}
+            </button>
+          </>
         )}
-        <button
-          type="button"
-          className="btn btn-ghost text-lg"
-          disabled={nameBlank || codeBlank || offline}
-          onClick={join}
-        >
-          {TEXT.online.lobby.join}
-        </button>
       </section>
 
       {offline && (
