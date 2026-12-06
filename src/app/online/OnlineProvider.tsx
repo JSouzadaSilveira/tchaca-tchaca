@@ -108,6 +108,10 @@ export function OnlineProvider({ children, createSocket = createBrowserSocket }:
     let unmounted = false
     let attempts = 0
     let timer: ReturnType<typeof setTimeout> | null = null
+    // O rejoin que sai na abertura é automático: se ele for recusado, é sessão
+    // vencida (o servidor reiniciou e as salas são em memória), não erro que o
+    // usuário tenha provocado — limpa calado em vez de acusar banner.
+    let autoRejoin = false
 
     // Todo estado que o handler mexe vem de setState funcional ou de ref, então
     // ele pode nascer e morrer aqui dentro, sem fechar em valores velhos.
@@ -124,6 +128,8 @@ export function OnlineProvider({ children, createSocket = createBrowserSocket }:
 
       switch (message.type) {
         case 'joined': {
+          // O lugar foi devolvido: daqui em diante, erro é erro de verdade.
+          autoRejoin = false
           // Credenciais do lugar: guardadas para a reconexão reentrar sozinha.
           const name =
             message.room.players.find((player) => player.id === message.playerId)?.name ??
@@ -161,13 +167,20 @@ export function OnlineProvider({ children, createSocket = createBrowserSocket }:
           // Recusa devolve o controle da mesa, mesmo quando o estado não muda.
           setBusy(false)
           if (FATAL_ERRORS.has(message.code)) {
+            // Recusa do rejoin automático não vira banner: "confira o código"
+            // sem código nenhum digitado só confunde. O `joined` e qualquer
+            // recusa encerram a janela — inclusive `room-closed`, que chega
+            // sempre depois do `joined` e por isso continua avisando.
+            if (!autoRejoin) setError(message.code)
+            autoRejoin = false
             clearSession()
             outboxRef.current = []
             setRoom(null)
             setGame(null)
             setReveal(INITIAL_REVEAL)
+          } else {
+            setError(message.code)
           }
-          setError(message.code)
           break
         }
       }
@@ -186,6 +199,7 @@ export function OnlineProvider({ children, createSocket = createBrowserSocket }:
         // Reentrada vem antes de qualquer fila: é ela que devolve o lugar.
         const session = loadSession()
         if (session) {
+          autoRejoin = true
           socket.send(
             JSON.stringify({
               type: 'rejoin',
