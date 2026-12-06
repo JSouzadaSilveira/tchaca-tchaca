@@ -109,13 +109,27 @@ template. Em ordem de prioridade:
 
 ## 4. Direção visual: evolução da identidade
 
-A identidade atual é boa e reconhecível: feltro verde profundo, creme, dourado e o verso vinho com trama. **Evolução, não redesign:**
+A identidade atual é boa e reconhecível: feltro verde profundo, creme, dourado e o verso vinho
+com trama. **Evolução, não redesign** — com uma exceção decidida depois do plano original: o
+usuário pediu um menu principal estruturado como o do Gartic (painel central, fita "JOGAR",
+duas colunas com "OU", botões grandes saturados) e aprovou levar o **visual cartoon completo**
+(bordas grossas, sombras duras deslocadas, painel creme, fundo estampado). O registro do que
+mudou:
 
-- **Cores**: mantidas. Única tarefa (onda 3): auditar o contraste do `cream-muted` (`#b9d4c8`) sobre os painéis em textos pequenos — o texto de dica em `text-xs` é o ponto crítico.
-- **Tipografia**: ganha uma display própria (decisão 5.4). Entram nela títulos de tela, o código da sala e os momentos de destaque (fim de jogo, badge "tchaca"). Corpo de texto e números tabulares ficam na pilha do sistema — leitura confortável e largura estável.
-- **Formas**: mantêm `rounded-2xl`/`rounded-xl` e o anel `ring-white/10`. Os chips de placar e as linhas de resultado continuam, com hierarquia interna melhorada (delta da rodada, limite).
-- **Textura**: a trama de losangos do verso (`index.css:46-58`) vira o vocabulário de textura do jogo — pode reaparecer, discretíssima (mesma técnica CSS, opacidade baixa), no cabeçalho do placar e no banner de fim de jogo, unificando a identidade sem imagem nenhuma.
-- **Movimento**: catálogo fechado no item O2 do inventário. Nada fora do catálogo entra no código.
+- **Cores**: mantidas (feltro/creme/dourado/vinho). O padrão de naipes (♥♦♠♣ em SVG, ~7%
+  opacidade) entra como primeira camada do fundo do body.
+- **Tipografia**: Bricolage Grotesque (decisão 5.4) com peso maior nos títulos dos painéis de
+  creme e na fita; corpo e números seguem na pilha do sistema.
+- **Formas — a exceção cartoon**: as telas **fora da partida** (menu, setup, lobby, sala) usam
+  `.panel-cream` (creme, borda 4px em `card-ink`, `rounded-3xl`, sombra dura `0 8px 0`) e os
+  botões coloridos ganham borda grossa + sombra dura com aperto por `translate` (não `scale`).
+  As telas **dentro da partida** (mesa, passar aparelho, resultado) mantêm `.panel` escuro por
+  legibilidade sobre o feltro — decisão deliberada, não esquecimento. `btn-quiet` segue chapado;
+  sobre creme usa-se `btn-quiet-ink`.
+- **Textura**: a trama de losangos do verso continua o vocabulário de textura (cabeçalho do
+  sheet do placar); o padrão de naipes do fundo é a mesma ideia expandida.
+- **Movimento**: catálogo fechado no item O2 do inventário. Nada fora do catálogo entra no
+  código — hover/aperto de botão é transição, não animação nova.
 
 ## 5. Decisões técnicas (fechadas)
 
@@ -131,13 +145,26 @@ Justificativa:
 
 Forma concreta: `types.ts` ganha `RoundScoreRow` (os campos de `RoundRow`, menos a mão) e `RoundRecord { round, callerId, rows, tiebreak }`; `GameState.history: RoundRecord[]`; `endRound` faz push junto do `roundResult` (`game.ts:377-388`); `draft()` clona o array (`game.ts:238-252` — cuidado: o spread raso carrega a referência, o clone precisa de linha própria); `next-round` **não** toca nele (`game.ts:536-545`); `publicView` expõe (`view.ts:87-107`); `index.ts` exporta os tipos. Sem cap: uma partida a 100 pontos com 6 jogadores termina com registros de ~90 bytes cada — poucos KB no pior caso, e o `maxPayload` de 4 KB limita só mensagens recebidas pelo servidor.
 
-### 5.2 Placar no celular: a faixa-resumo é o botão
+### 5.2 Placar lateral: aba + leaderboard
 
-**Decisão**: novo componente `ScoreboardSection` com duas variantes escolhidas por CSS puro (sem `matchMedia`, sem JS de breakpoint): em telas menores que `lg`, uma **faixa compacta de uma linha** — "Placar · você: 12 · faltam 38 para 50" — que é ela própria o botão e abre um bottom-sheet reusando o `Modal` existente (`RulesModal.tsx:23` já é `items-end` no celular); em `lg+`, o bloco inline completo. Substitui o bloco atual em `TableScreen`, `LookScreen`, `LookScreenOnline` e nas telas de espera do `OnlineGameShell`. O sheet traz o placar cheio e a tabela jogadores × rodadas (`ScoreHistoryTable`, alimentada pelo histórico da decisão 5.1).
+**Decisão** (evoluída depois do desenho original de "faixa + sheet", por pedido do usuário): o
+placar das telas de jogo é um **leaderboard lateral** — `ScoreboardDrawer`, painel que entra
+deslizando da borda direita, com os jogadores **ordenados por menos pontos** (menor soma vence)
+e a posição de cada um (`1º`, ouro para o líder). Quem controla a exibição é uma **aba fixa na
+borda direita**: fechada, ela segue informando — mostra `1º {líder} · {placar}` (ou o vencedor)
+em tempo real; aberta, traz o leaderboard, a linha do limite e a tabela jogadores × rodadas
+(`ScoreHistoryTable`, alimentada pelo histórico da decisão 5.1). Fechada por padrão, em todo
+tamanho — a informação essencial não desaparece porque mora na aba. O antigo `ScoreboardSection`
+(faixa no celular + bloco inline no desktop) foi substituído por este desenho em todas as telas
+de jogo.
 
-**Exceção de design**: a `PassDeviceScreen` mantém o placar inline completo em todo tamanho — aquela tela existe para ser lida de longe, por quem ainda não tem o aparelho.
+**Exceções de design**: a `PassDeviceScreen` mantém o placar **inline** em todo tamanho — aquela
+tela existe para ser lida de longe, por quem ainda não tem o aparelho — e o `GameOverScreen`
+mantém a classificação final própria. Ambos também em formato leaderboard (menos pontos em
+primeiro).
 
-Não é botão flutuante (FAB) de propósito: é exatamente o clichê que o checklist da seção 3.1 proíbe, e a faixa no fluxo da página ocupa menos e informa mais.
+O catálogo de movimento ganhou `toast-in/out` e `slide-in` para o aviso flutuante e o placar
+lateral (item 5 da lista no `index.css`); todas morrem no reduced-motion.
 
 ### 5.3 Nomes do hot-seat: persistir, em chave própria
 

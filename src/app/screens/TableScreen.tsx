@@ -11,7 +11,7 @@ import { Hand, type SelectionMode } from '../components/Hand'
 import { Opponents } from '../components/Opponents'
 import { Piles } from '../components/Piles'
 import { RulesModal } from '../components/RulesModal'
-import { ScoreboardSection } from '../components/ScoreboardSection'
+import { ScoreboardDrawer } from '../components/ScoreboardDrawer'
 import { useGame } from '../game-context'
 
 // Quem monta esta tela (HotSeatShell) usa a fase como chave, então o componente
@@ -61,9 +61,8 @@ export function TableScreen({ onExitGame }: TableScreenProps) {
         onExitGame={onExitGame ? () => setExitOpen(true) : undefined}
       />
 
-      <div className="mt-3 sm:mt-4">
-        <ScoreboardSection />
-      </div>
+      {/* O placar mora na lateral direita (aba + leaderboard) e não ocupa o topo. */}
+      <ScoreboardDrawer />
 
       {/*
         Celular: uma coluna só, na ordem adversários, centro, ações, mão, histórico.

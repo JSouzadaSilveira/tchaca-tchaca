@@ -8,8 +8,9 @@ import { CardFace } from '../components/Card'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { GameHeader } from '../components/GameHeader'
 import { Hand } from '../components/Hand'
+import { FloatingNotice } from '../components/FloatingNotice'
 import { RulesModal } from '../components/RulesModal'
-import { ScoreboardSection } from '../components/ScoreboardSection'
+import { ScoreboardDrawer } from '../components/ScoreboardDrawer'
 import { useGame } from '../game-context'
 
 interface LookScreenProps {
@@ -41,19 +42,21 @@ export function LookScreen({ onExitGame }: LookScreenProps) {
         onExitGame={onExitGame ? () => setExitOpen(true) : undefined}
       />
 
-      {/* O placar acompanha desde a olhada: numa partida nova, o sheet mostra os zeros e o limite. */}
-      <ScoreboardSection />
+      {/* O placar lateral está aqui desde a olhada: numa partida nova, o
+          leaderboard mostra os zeros e o limite. */}
+      <ScoreboardDrawer />
 
-      <section className="panel flex flex-col items-center gap-2 text-center">
-        <h2 className="font-display text-2xl font-extrabold">{TEXT.look.title}</h2>
+      {/* O contexto da olhada é aviso flutuante: entra, fica um tempo e sai —
+          o que persiste é a mão e o prompt. */}
+      <FloatingNotice title={TEXT.look.title}>
         <p className="text-sm text-cream-muted">{TEXT.look.intro}</p>
-        <p className="text-sm font-semibold">
+        <p className="mt-1 text-sm font-semibold">
           {TEXT.pass.lookProgress(
             table.players.length - table.look.pendingIds.length,
             table.players.length,
           )}
         </p>
-      </section>
+      </FloatingNotice>
 
       {/* A carta virada no início é pública: aparece já na olhada, porque pode
           pesar na escolha de quais cartas cada um quer ver. */}

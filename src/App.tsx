@@ -1,12 +1,13 @@
-// Entrada da aplicação: partida no mesmo aparelho ou o modo online.
-// O modo online é alcançado por um botão na tela de configuração e nunca é
-// imposto: sem ele, o fluxo local continua começando direto no setup.
+// Entrada da aplicação: o menu principal escolhe o modo, e cada modo cuida da
+// própria entrada — o setup local (nomes, limite) ou o lobby online (nome,
+// criar/entrar). Uma partida local em curso sobrepõe o modo, como antes.
 import { useState } from 'react'
 import { ErrorBoundary } from './app/components/ErrorBoundary'
 import { GameProvider } from './app/GameProvider'
 import { HotSeatShell } from './app/HotSeatShell'
 import { OnlineProvider } from './app/online/OnlineProvider'
 import { OnlineShell } from './app/online/OnlineShell'
+import { MenuScreen } from './app/screens/MenuScreen'
 import { SetupScreen, type SetupDefaults } from './app/screens/SetupScreen'
 import { loadSetup, saveSetup } from './app/setup-store'
 import { createGame, type GameConfig, type GameState } from './engine'
@@ -18,21 +19,32 @@ interface Session {
 
 const FIRST_SETUP: SetupDefaults = { names: [], scoreLimit: 50 }
 
+type Mode = 'local' | 'online' | null
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   // Os defaults da última partida vêm do aparelho; falha de storage devolve o
   // setup zerado, que é um começo válido.
   const [defaults, setDefaults] = useState<SetupDefaults>(() => loadSetup() ?? FIRST_SETUP)
-  // O modo online só existe a partir do setup; sair dele volta ao setup.
-  const [online, setOnline] = useState(false)
+  // O menu é a entrada; escolher um caminho abre a tela dele, e voltar limpa.
+  const [mode, setMode] = useState<Mode>(null)
 
-  const backToSetup = () => setOnline(false)
+  const backToMenu = () => setMode(null)
 
-  if (online && !session) {
+  if (!session && mode === null) {
     return (
-      <ErrorBoundary onReset={backToSetup}>
+      <MenuScreen
+        onLocal={() => setMode('local')}
+        onOnline={() => setMode('online')}
+      />
+    )
+  }
+
+  if (mode === 'online' && !session) {
+    return (
+      <ErrorBoundary onReset={backToMenu}>
         <OnlineProvider>
-          <OnlineShell onExit={backToSetup} />
+          <OnlineShell onExit={backToMenu} />
         </OnlineProvider>
       </ErrorBoundary>
     )
@@ -42,7 +54,7 @@ export default function App() {
     return (
       <SetupScreen
         defaults={defaults}
-        onOnline={() => setOnline(true)}
+        onBack={backToMenu}
         onStart={(config) => {
           // A próxima configuração já vem com os mesmos nomes e o mesmo limite —
           // em memória (para "jogar de novo") e no aparelho (para depois de
@@ -60,7 +72,10 @@ export default function App() {
   }
 
   // Voltar à configuração monta tudo de novo, com o aparelho sem dono.
-  const backToSetupLocal = () => setSession(null)
+  const backToSetupLocal = () => {
+    setSession(null)
+    setMode('local')
+  }
 
   return (
     <ErrorBoundary onReset={backToSetupLocal}>

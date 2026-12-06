@@ -1,18 +1,21 @@
-// Placar de todos os jogadores. É público, então aparece em toda tela.
-// Além do total acumulado, mostra o que cada um ganhou na rodada que acabou
-// (quando há resultado) e, uma vez por placar, quanto falta para o limite.
-import { TEXT, deltaLabel } from '../../i18n/pt-BR'
+// Placar em formato leaderboard: quem tem MENOS pontos vem primeiro (menor
+// soma é a vitória no tchaca-tchaca). Além do total, mostra o que cada um
+// ganhou na rodada que acabou e, uma vez por placar, quanto falta ao limite.
+// Empate resolve pela ordem da mesa (o sort é estável).
+import { TEXT } from '../../i18n/pt-BR'
 import { useGame } from '../game-context'
 import { playerName } from '../players'
+import { deltaLabel } from '../../i18n/pt-BR'
 
 export function Scoreboard() {
   const { table } = useGame()
   const callerId = table.tchaca?.callerId
+  // Leaderboard: menor pontuação em primeiro.
+  const ranked = [...table.players].sort((first, second) => first.score - second.score)
   // Delta da rodada que acabou: só existe enquanto o resultado está na mesa.
   const lastRound = new Map(
     (table.roundResult?.rows ?? []).map((row) => [row.playerId, row]),
   )
-  // A liderança é a menor soma: é dela que medimos a distância ao limite.
   const lowest = Math.min(...table.players.map((player) => player.score))
   const missing = Math.max(table.scoreLimit - lowest, 0)
   const winnerName =
@@ -21,21 +24,26 @@ export function Scoreboard() {
       : null
 
   return (
-    <div className="flex flex-col gap-1">
-      {/* Quebra em linhas quando não cabe, em vez de mostrar barra de rolagem. */}
-      <ol className="flex flex-wrap gap-2" aria-label={TEXT.table.standings}>
-        {table.players.map((player) => {
+    <div className="flex flex-col gap-2">
+      <ol className="flex flex-col gap-2" aria-label={TEXT.table.standings}>
+        {ranked.map((player, index) => {
           const delta = lastRound.get(player.id)
           return (
             <li
               key={player.id}
               className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 ring ${player.isActor ? 'turn-pulse bg-gold text-card-ink ring-gold' : 'bg-felt-deep/60 text-cream ring-white/10'}`}
             >
-              <span className="text-sm font-semibold">{player.name}</span>
+              {/* A posição do leaderboard: ouro para quem abre. */}
+              <span
+                className={`w-7 shrink-0 text-center font-display text-sm font-black ${index === 0 ? 'text-gold' : 'text-cream-muted'}`}
+              >
+                {TEXT.scoreboard.rank(index + 1)}
+              </span>
+              <span className="truncate text-sm font-semibold">{player.name}</span>
               <span className="text-lg font-bold tabular-nums">{player.score}</span>
               {delta && (
                 <span
-                  className={`delta-rise rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${delta.outcome === 'zero' ? 'bg-white/15 text-cream' : 'bg-gold/20 text-gold'}`}
+                  className={`rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${delta.outcome === 'zero' ? 'bg-white/15 text-cream' : 'bg-gold/20 text-gold'}`}
                 >
                   {deltaLabel(delta)}
                 </span>

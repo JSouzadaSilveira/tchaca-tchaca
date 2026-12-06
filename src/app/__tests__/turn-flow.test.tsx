@@ -274,6 +274,8 @@ describe('olhada inicial', () => {
     expectCardVisible(first.hand[0].card)
     expectCardVisible(first.hand[3].card)
     expect(handFaceIds()).toHaveLength(2)
+    // O destaque da vez mora no leaderboard lateral: abre a aba para conferir.
+    await user.click(screen.getByRole('button', { name: TEXT.scoreboard.open }))
     expect(highlighted()).toHaveLength(1)
     expect(highlighted()[0]).toHaveTextContent(first.name)
   })

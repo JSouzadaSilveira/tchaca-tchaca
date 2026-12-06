@@ -3,7 +3,7 @@
 // mudar em todas as telas de uma vez.
 
 export const inputClass =
-  'rounded-lg bg-white/10 px-3 py-2 text-base text-cream ring ring-white/15 focus:ring-2 focus:ring-gold focus:outline-none'
+  'rounded-xl border-2 border-card-ink bg-white px-3 py-2 text-base text-card-ink focus:ring-2 focus:ring-gold-dark focus:outline-none'
 
 interface SegmentedOption<T> {
   value: T
@@ -37,10 +37,10 @@ export function Segmented<T>({ label, value, options, columns = 3, onChange }: S
           key={String(option.value)}
           type="button"
           aria-pressed={option.value === value}
-          className={`min-h-12 cursor-pointer rounded-xl px-4 py-2 font-semibold transition duration-150 active:scale-95 ${
+          className={`min-h-12 cursor-pointer rounded-xl border-2 border-card-ink px-4 py-2 font-semibold transition duration-150 ${
             option.value === value
-              ? 'bg-gold text-card-ink'
-              : 'bg-white/10 text-cream hover:bg-white/20'
+              ? 'bg-gold text-card-ink [box-shadow:0_3px_0_0_var(--color-card-ink)]'
+              : 'bg-white text-card-ink hover:bg-card-ink/5'
           }`}
           onClick={() => onChange(option.value)}
         >

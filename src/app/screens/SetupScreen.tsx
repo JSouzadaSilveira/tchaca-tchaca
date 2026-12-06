@@ -20,8 +20,8 @@ export interface SetupDefaults {
 interface SetupScreenProps {
   defaults: SetupDefaults
   onStart: (config: GameConfig) => void
-  /** Presente só quando o modo online está disponível na build. */
-  onOnline?: () => void
+  /** Volta ao menu principal. Presente quando a tela é aberta pelo menu. */
+  onBack?: () => void
 }
 
 /** Completa a lista de nomes até o máximo de jogadores com nomes padrão. */
@@ -32,7 +32,7 @@ function padNames(names: string[]): string[] {
   )
 }
 
-export function SetupScreen({ defaults, onStart, onOnline }: SetupScreenProps) {
+export function SetupScreen({ defaults, onStart, onBack }: SetupScreenProps) {
   const [count, setCount] = useState(
     Math.min(Math.max(defaults.names.length, MIN_PLAYERS), MAX_PLAYERS),
   )
@@ -69,7 +69,7 @@ export function SetupScreen({ defaults, onStart, onOnline }: SetupScreenProps) {
         <p className="mt-2 text-cream-muted">{TEXT.setup.intro}</p>
       </header>
 
-      <section className="panel flex flex-col gap-2">
+      <section className="panel-cream flex flex-col gap-2">
         <h2 className="font-bold">{TEXT.setup.playerCount}</h2>
         <Segmented
           label={TEXT.setup.playerCount}
@@ -79,12 +79,12 @@ export function SetupScreen({ defaults, onStart, onOnline }: SetupScreenProps) {
         />
       </section>
 
-      <section className="panel flex flex-col gap-2">
+      <section className="panel-cream flex flex-col gap-2">
         <h2 className="font-bold">{TEXT.setup.names}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {visibleNames.map((name, index) => (
             <label key={index} className="flex flex-col gap-1">
-              <span className="text-sm text-cream-muted">{TEXT.setup.player(index + 1)}</span>
+              <span className="text-sm text-card-ink/70">{TEXT.setup.player(index + 1)}</span>
               <input
                 type="text"
                 value={name}
@@ -99,18 +99,18 @@ export function SetupScreen({ defaults, onStart, onOnline }: SetupScreenProps) {
           ))}
         </div>
         {nameBlank && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-sm text-card-red">
             {TEXT.setup.nameBlank}
           </p>
         )}
         {nameTaken && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-sm text-card-red">
             {TEXT.setup.nameTaken}
           </p>
         )}
       </section>
 
-      <section className="panel flex flex-col gap-2">
+      <section className="panel-cream flex flex-col gap-2">
         <h2 className="font-bold">{TEXT.setup.scoreLimit}</h2>
         {/* Enquanto o "outro valor" está preenchido, nenhum preset fica escolhido. */}
         <Segmented
@@ -122,7 +122,7 @@ export function SetupScreen({ defaults, onStart, onOnline }: SetupScreenProps) {
             setCustomLimit('')
           }}
         />
-        <label className="flex items-center gap-3 text-sm text-cream-muted">
+        <label className="flex items-center gap-3 text-sm text-card-ink/70">
           <span>{TEXT.setup.customLimit}</span>
           <input
             type="number"
@@ -134,9 +134,9 @@ export function SetupScreen({ defaults, onStart, onOnline }: SetupScreenProps) {
             className={`${inputClass} w-24`}
           />
         </label>
-        <p className="text-xs text-cream-muted">{TEXT.setup.scoreLimitHint}</p>
+        <p className="text-xs text-card-ink/70">{TEXT.setup.scoreLimitHint}</p>
         {limitInvalid && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-sm text-card-red">
             {TEXT.setup.limitInvalid}
           </p>
         )}
@@ -145,14 +145,16 @@ export function SetupScreen({ defaults, onStart, onOnline }: SetupScreenProps) {
       <button type="button" className="btn btn-primary text-lg" disabled={!formValid} onClick={start}>
         {TEXT.setup.start}
       </button>
-      {onOnline && (
-        <button type="button" className="btn btn-ghost" onClick={onOnline}>
-          {TEXT.online.lobby.title}
+      <div className="flex justify-center gap-1">
+        {onBack && (
+          <button type="button" className="btn btn-ghost" onClick={onBack}>
+            {TEXT.setup.back}
+          </button>
+        )}
+        <button type="button" className="btn btn-ghost" onClick={() => setRulesOpen(true)}>
+          {TEXT.setup.rules}
         </button>
-      )}
-      <button type="button" className="btn btn-quiet" onClick={() => setRulesOpen(true)}>
-        {TEXT.setup.rules}
-      </button>
+      </div>
 
       {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
     </div>

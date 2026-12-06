@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
 import { TEXT } from '../../i18n/pt-BR'
-import { SetupScreen } from '../screens/SetupScreen'
 import { player, renderOnline, roomOf, serverOpen, serverPush } from './online-fixtures'
 
 describe('lobby online', () => {
@@ -179,8 +177,7 @@ describe('lobby online', () => {
     expect(screen.queryByText(TEXT.online.errors['room-not-found'])).toBeNull()
   })
 
-  it('sair e encerrar a sala pedem confirmação; só o confirmar manda mensagem', async () => {
-    const { user, sockets } = renderOnline()
+  it('sair e encerrar a sala pedem confirmação; só o confirmar manda mensagem', async () => {    const { user, sockets } = renderOnline()
     serverOpen(sockets[0])
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
@@ -221,20 +218,5 @@ describe('lobby online', () => {
       ),
     )
     expect(sockets[0].sentPayloads().slice(-1)).toEqual([{ type: 'close-room' }])
-  })
-
-  it('o botão de jogar online aparece na tela de configuração quando há modo online', async () => {
-    const user = userEvent.setup()
-    const onOnline = vi.fn()
-    render(
-      <SetupScreen
-        defaults={{ names: [], scoreLimit: 50 }}
-        onStart={() => {}}
-        onOnline={onOnline}
-      />,
-    )
-
-    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.title }))
-    expect(onOnline).toHaveBeenCalledTimes(1)
   })
 })

@@ -7,8 +7,9 @@ import { CardFace } from '../components/Card'
 import { Countdown } from '../components/Countdown'
 import { GameHeader } from '../components/GameHeader'
 import { Hand } from '../components/Hand'
+import { FloatingNotice } from '../components/FloatingNotice'
 import { RulesModal } from '../components/RulesModal'
-import { ScoreboardSection } from '../components/ScoreboardSection'
+import { ScoreboardDrawer } from '../components/ScoreboardDrawer'
 import { useGame } from '../game-context'
 
 export function LookScreenOnline() {
@@ -32,21 +33,21 @@ export function LookScreenOnline() {
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 px-4 py-5">
       <GameHeader round={view.round} onOpenRules={() => setRulesOpen(true)} />
 
-      {/* O placar acompanha desde a olhada: numa partida nova, o sheet mostra os zeros e o limite. */}
-      <ScoreboardSection />
+      {/* O placar lateral está aqui desde a olhada: numa partida nova, o
+          leaderboard mostra os zeros e o limite. */}
+      <ScoreboardDrawer />
 
-      <section className="panel flex flex-col items-center gap-2 text-center">
-        <h2 className="font-display text-2xl font-extrabold">{TEXT.look.title}</h2>
+      {/* O contexto da olhada é aviso flutuante; o relógio, que vale o tempo
+          todo, fica fora dele e não some com o aviso. */}
+      <FloatingNotice title={TEXT.look.title}>
         <p className="text-sm text-cream-muted">{TEXT.look.intro}</p>
-        <p className="text-sm font-semibold">
+        <p className="mt-1 text-sm font-semibold">
           {TEXT.pass.lookProgress(
             table.players.length - table.look.pendingIds.length,
             table.players.length,
           )}
         </p>
-        {/* A própria olhada também corre contra o relógio da sala. */}
-        <Countdown deadline={turnDeadline ?? null} />
-      </section>
+      </FloatingNotice>
 
       {/* A carta virada no início é pública: pode pesar na escolha do que ver. */}
       {table.discardTop && (
@@ -65,6 +66,9 @@ export function LookScreenOnline() {
         <p className="text-center text-lg font-semibold" aria-live="polite">
           {prompt}
         </p>
+        {/* A própria olhada também corre contra o relógio da sala: persistente,
+            fora do aviso que sai sozinho. */}
+        <Countdown deadline={turnDeadline ?? null} />
         <Hand
           hand={me.hand}
           mode={done ? 'none' : 'hidden'}

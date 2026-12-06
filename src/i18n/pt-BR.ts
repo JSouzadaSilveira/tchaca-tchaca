@@ -170,6 +170,19 @@ export function describeEvents(
 }
 
 export const TEXT = {
+  menu: {
+    tagline: 'O baralho na mesa, todo mundo junto.',
+    play: 'Jogar',
+    or: 'OU',
+    sameDevice: {
+      title: 'No mesmo aparelho',
+      hint: '2 a 6 pessoas, um aparelho passando de mão em mão.',
+    },
+    online: {
+      title: 'Online',
+      hint: 'Crie uma sala e chame os amigos, cada um do seu aparelho.',
+    },
+  },
   setup: {
     title: 'Nova partida',
     intro: 'De 2 a 6 pessoas no mesmo aparelho. Vence quem somar menos pontos.',
@@ -183,6 +196,7 @@ export const TEXT = {
     customLimit: 'Outro valor',
     start: 'Começar partida',
     rules: 'Como jogar',
+    back: 'Voltar ao menu',
     nameTaken: 'Cada jogador precisa de um nome diferente.',
     nameBlank: 'Todo jogador precisa de um nome.',
     limitInvalid: 'A pontuação-limite precisa ser um número inteiro maior que zero.',
@@ -271,8 +285,11 @@ export const TEXT = {
     /** Quanto falta para a partida acabar, pela liderança (a menor soma). */
     toLimit: (missing: number, limit: number) =>
       missing === 1 ? `Falta 1 para ${limit}` : `Faltam ${missing} para ${limit}`,
-    // A faixa do celular é ela própria o botão do placar completo.
-    bandOpen: 'Abrir placar completo',
+    // O placar lateral: a aba fechada mostra o líder; aberta, o leaderboard.
+    open: 'Abrir placar',
+    close: 'Fechar placar',
+    rank: (position: number) => `${position}º`,
+    tabLeader: (name: string, score: number) => `1º ${name} · ${score}`,
     you: 'você',
     historyTitle: 'Rodadas',
     historyRound: (round: number) => `Rodada ${round}`,
@@ -349,7 +366,7 @@ export const TEXT = {
       code: 'Código da sala',
       codeRequired: 'Digite o código da sala.',
       join: 'Entrar na sala',
-      back: 'Voltar ao modo local',
+      back: 'Voltar ao menu',
     },
     room: {
       code: 'Código da sala',

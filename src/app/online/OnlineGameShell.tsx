@@ -5,7 +5,7 @@
 import { type ReactNode } from 'react'
 import { TEXT } from '../../i18n/pt-BR'
 import { EventList } from '../components/EventLog'
-import { ScoreboardSection } from '../components/ScoreboardSection'
+import { ScoreboardDrawer } from '../components/ScoreboardDrawer'
 import { useGame } from '../game-context'
 import { playerName } from '../players'
 import { GameOverScreen } from '../screens/GameOverScreen'
@@ -113,7 +113,7 @@ function LookWaitingScreen() {
         </h2>
         <EventList events={table.log} players={table.players} limit={5} />
       </section>
-      <ScoreboardSection />
+      <ScoreboardDrawer />
     </div>
   )
 }
@@ -135,7 +135,7 @@ function RoundOverScreen({ onReveal }: { onReveal: () => void }) {
         </h2>
         <EventList events={table.log} players={table.players} limit={3} />
       </section>
-      <ScoreboardSection />
+      <ScoreboardDrawer />
     </div>
   )
 }
@@ -150,7 +150,7 @@ function GameOverWaitingScreen({ onLeave }: { onLeave: () => void }) {
       <h1 className="font-display text-3xl font-extrabold sm:text-4xl">{TEXT.gameOver.title}</h1>
       {winner && <p className="text-2xl font-bold text-gold">{TEXT.gameOver.wins(winner)}</p>}
       <p className="text-lg text-cream-muted">{TEXT.online.gameOver.waiting}</p>
-      <ScoreboardSection />
+      <ScoreboardDrawer />
       <button type="button" className="btn btn-quiet" onClick={onLeave}>
         {TEXT.online.room.leave}
       </button>

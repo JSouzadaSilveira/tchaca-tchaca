@@ -68,10 +68,10 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
         <p className="mt-2 text-cream-muted">{TEXT.online.lobby.intro}</p>
       </header>
 
-      <section className="panel flex flex-col gap-3">
+      <section className="panel-cream flex flex-col gap-3">
         {/* Identidade primeiro: vale para criar e para entrar. */}
         <label className="flex flex-col gap-1">
-          <span className="text-sm text-cream-muted">{TEXT.online.lobby.name}</span>
+          <span className="text-sm text-card-ink/70">{TEXT.online.lobby.name}</span>
           <input
             type="text"
             value={name}
@@ -82,7 +82,7 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
           />
         </label>
         {nameBlank && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-sm text-card-red">
             {TEXT.online.lobby.nameRequired}
           </p>
         )}
@@ -115,7 +115,7 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
                 setCustomTurn('')
               }}
             />
-            <label className="flex items-center gap-3 text-sm text-cream-muted">
+            <label className="flex items-center gap-3 text-sm text-card-ink/70">
               <span>{TEXT.online.lobby.customTurnTime}</span>
               <input
                 type="number"
@@ -128,9 +128,9 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
               />
               <span className="text-xs">{TEXT.online.room.turnTime(turnSeconds)}</span>
             </label>
-            <p className="text-xs text-cream-muted">{TEXT.online.lobby.turnTimeHint}</p>
+            <p className="text-xs text-card-ink/70">{TEXT.online.lobby.turnTimeHint}</p>
             {turnInvalid && (
-              <p role="alert" className="text-sm text-danger">
+              <p role="alert" className="text-sm text-card-red">
                 {TEXT.setup.limitInvalid}
               </p>
             )}
@@ -145,7 +145,7 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
                 setCustomLimit('')
               }}
             />
-            <label className="flex items-center gap-3 text-sm text-cream-muted">
+            <label className="flex items-center gap-3 text-sm text-card-ink/70">
               <span>{TEXT.setup.customLimit}</span>
               <input
                 type="number"
@@ -157,9 +157,9 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
                 className={`${inputClass} w-24`}
               />
             </label>
-            <p className="text-xs text-cream-muted">{TEXT.setup.scoreLimitHint}</p>
+            <p className="text-xs text-card-ink/70">{TEXT.setup.scoreLimitHint}</p>
             {limitInvalid && (
-              <p role="alert" className="text-sm text-danger">
+              <p role="alert" className="text-sm text-card-red">
                 {TEXT.setup.limitInvalid}
               </p>
             )}
@@ -177,19 +177,22 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
           <>
             <h2 className="font-bold">{TEXT.online.lobby.hasCode}</h2>
             <label className="flex flex-col gap-1">
-              <span className="text-sm text-cream-muted">{TEXT.online.lobby.code}</span>
+              <span className="text-sm text-card-ink/70">{TEXT.online.lobby.code}</span>
               <input
                 type="text"
                 value={code}
                 maxLength={8}
                 autoComplete="off"
                 aria-label={TEXT.online.lobby.code}
+                // Quem trocou para "Entrar" veio digitar o código: o campo
+                // nasce com o foco.
+                autoFocus
                 onChange={(event) => setCode(event.target.value.toUpperCase())}
                 className={`${inputClass} tracking-widest uppercase`}
               />
             </label>
             {codeBlank && (
-              <p role="alert" className="text-sm text-danger">
+              <p role="alert" className="text-sm text-card-red">
                 {TEXT.online.lobby.codeRequired}
               </p>
             )}
@@ -206,12 +209,12 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
       </section>
 
       {offline && (
-        <p role="status" className="text-center text-sm font-semibold text-gold" aria-live="polite">
+        <p role="status" className="text-center text-sm font-semibold text-gold-dark" aria-live="polite">
           {conn === 'offline' ? TEXT.online.status.reconnecting : TEXT.online.status.connecting}
         </p>
       )}
 
-      <button type="button" className="btn btn-quiet" onClick={onExit}>
+      <button type="button" className="btn btn-ghost" onClick={onExit}>
         {TEXT.online.lobby.back}
       </button>
     </div>

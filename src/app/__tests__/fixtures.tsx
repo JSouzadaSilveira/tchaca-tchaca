@@ -1,5 +1,5 @@
 // Estado e utilitários compartilhados pelos testes da interface.
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, vi } from 'vitest'
 import type { Card, GameState, Rank, Suit } from '../../engine'
@@ -12,9 +12,10 @@ import {
   setHands,
   skipTurn,
 } from '../../engine/__tests__/helpers'
-import { cardLabel, cardName } from '../../i18n/pt-BR'
+import { cardLabel, cardName, TEXT } from '../../i18n/pt-BR'
 import { GameProvider } from '../GameProvider'
 import { HotSeatShell } from '../HotSeatShell'
+import App from '../../App'
 
 // O Vitest roda sem globais, então a limpeza automática da Testing Library não
 // é registrada sozinha. Sem isto, a tela de um teste atrapalha o seguinte.
@@ -64,6 +65,17 @@ export function renderShell(initialState: GameState) {
     </GameProvider>,
   )
   return { user, onRestart, ...view }
+}
+
+/**
+ * Monta o app inteiro e atravessa o menu pelo caminho local: o setup chega na
+ * tela, como um usuário real chegaria. Para testes da tela de configuração.
+ */
+export async function renderSetup() {
+  const user = userEvent.setup()
+  const view = render(<App />)
+  await user.click(screen.getByRole('button', { name: TEXT.menu.sameDevice.title }))
+  return { user, ...view }
 }
 
 /** Todas as cartas desenhadas na tela. */

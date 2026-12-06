@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import App from '../../App'
 import { openedRound, playRound } from '../../engine/__tests__/helpers'
 import { TEXT } from '../../i18n/pt-BR'
-import { beforeRoundEnd, facesOnScreen, renderShell } from './fixtures'
+import { beforeRoundEnd, facesOnScreen, renderSetup, renderShell } from './fixtures'
 
 // O setup agora lembra os defaults no aparelho: cada teste começa do zero.
 afterEach(() => {
@@ -105,8 +103,7 @@ describe('fim de rodada', () => {
 
 describe('tela de configuração', () => {
   it('começa a partida com os nomes digitados', async () => {
-    const user = userEvent.setup()
-    render(<App />)
+    const { user } = await renderSetup()
 
     await user.clear(screen.getByLabelText('Jogador 1'))
     await user.type(screen.getByLabelText('Jogador 1'), 'Ana')
@@ -123,8 +120,7 @@ describe('tela de configuração', () => {
   })
 
   it('não deixa começar com dois jogadores de mesmo nome', async () => {
-    const user = userEvent.setup()
-    render(<App />)
+    const { user } = await renderSetup()
 
     await user.clear(screen.getByLabelText('Jogador 2'))
     await user.type(screen.getByLabelText('Jogador 2'), 'Jogador 1')
@@ -134,8 +130,7 @@ describe('tela de configuração', () => {
   })
 
   it('não deixa começar com nome em branco', async () => {
-    const user = userEvent.setup()
-    render(<App />)
+    const { user } = await renderSetup()
 
     await user.clear(screen.getByLabelText('Jogador 2'))
 
@@ -144,8 +139,7 @@ describe('tela de configuração', () => {
   })
 
   it('deixa escolher 6 jogadores e outra pontuação-limite', async () => {
-    const user = userEvent.setup()
-    render(<App />)
+    const { user } = await renderSetup()
 
     expect(screen.queryByLabelText('Jogador 6')).toBeNull()
     await user.click(screen.getByRole('button', { name: '6' }))
@@ -161,8 +155,7 @@ describe('tela de configuração', () => {
   })
 
   it('recusa pontuação-limite que não é um número inteiro positivo', async () => {
-    const user = userEvent.setup()
-    render(<App />)
+    const { user } = await renderSetup()
 
     await user.type(screen.getByLabelText(TEXT.setup.customLimit), '0')
 
@@ -171,8 +164,7 @@ describe('tela de configuração', () => {
   })
 
   it('abre e fecha as regras', async () => {
-    const user = userEvent.setup()
-    render(<App />)
+    const { user } = await renderSetup()
 
     await user.click(screen.getByRole('button', { name: TEXT.setup.rules }))
     expect(screen.getByRole('dialog', { name: TEXT.rules.title })).toBeInTheDocument()
@@ -182,8 +174,7 @@ describe('tela de configuração', () => {
   })
 
   it('os nomes e o limite da última partida voltam preenchidos depois de recarregar', async () => {
-    const user = userEvent.setup()
-    const { unmount } = render(<App />)
+    const { user, unmount } = await renderSetup()
     await user.clear(screen.getByLabelText('Jogador 1'))
     await user.type(screen.getByLabelText('Jogador 1'), 'Ana')
     await user.clear(screen.getByLabelText('Jogador 2'))
@@ -192,10 +183,24 @@ describe('tela de configuração', () => {
     await user.click(screen.getByRole('button', { name: TEXT.setup.start }))
     unmount()
 
-    // Uma montagem nova simula o recarregar da página.
-    render(<App />)
+    // Uma montagem nova simula o recarregar da página — e atravessa o menu de novo.
+    await renderSetup()
     expect(screen.getByLabelText('Jogador 1')).toHaveValue('Ana')
     expect(screen.getByLabelText('Jogador 2')).toHaveValue('Bia')
     expect(screen.getByRole('button', { name: '25' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('o botão de voltar no setup devolve ao menu', async () => {
+    const { user } = await renderSetup()
+
+    await user.click(screen.getByRole('button', { name: TEXT.setup.back }))
+
+    // De volta ao menu: os dois caminhos estão na mesa de novo.
+    expect(
+      screen.getByRole('button', { name: TEXT.menu.online.title }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: TEXT.menu.sameDevice.title }),
+    ).toBeInTheDocument()
   })
 })

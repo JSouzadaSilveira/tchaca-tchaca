@@ -32,9 +32,16 @@ body,
 
 body {
   margin: 0;
-  background:
+  /* O feltro estampado: naipes desenhados em path (glifo de fonte em
+     background-image não vale), num tile de 240px, quase invisível. */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg fill='%23ffffff' fill-opacity='.07'%3E%3Cpath d='M60 28c-9-11-26-9-26 6 0 11 13 17 26 28 13-11 26-17 26-28 0-15-17-17-26-6z'/%3E%3Crect x='162' y='42' width='36' height='36' rx='5' transform='rotate(45 180 60)'/%3E%3Cpath d='M60 148c13 11 26 17 26 28 0 14-16 17-26 7-10 10-26 7-26-7 0-11 13-17 26-28z'/%3E%3Crect x='57' y='192' width='6' height='22' rx='3'/%3E%3Cg transform='rotate(-8 180 178)'%3E%3Ccircle cx='180' cy='164' r='11'/%3E%3Ccircle cx='167' cy='182' r='11'/%3E%3Ccircle cx='193' cy='182' r='11'/%3E%3Crect x='177' y='178' width='6' height='24' rx='3'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"),
     radial-gradient(ellipse at 50% 0%, var(--color-felt-light), transparent 60%),
     linear-gradient(var(--color-felt), var(--color-felt-deep));
+  background-size:
+    240px 240px,
+    auto,
+    auto;
   background-attachment: fixed;
   color: var(--color-cream);
   font-family:
@@ -63,39 +70,97 @@ body {
     inset 0 0 0 5px var(--color-card-back);
 }
 
-/* Botões. */
+/* Botões cartoon: borda grossa e sombra dura que o dedo afunda. O aperto é
+   translate, não scale — scale distorce a própria sombra. */
 .btn {
-  @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3 text-base font-semibold transition duration-150 select-none;
-  @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream;
+  @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-card-ink px-5 py-3 text-base font-semibold transition duration-150 select-none;
+  @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-dark;
+  box-shadow: 0 4px 0 0 var(--color-card-ink);
 }
 .btn:disabled {
   @apply cursor-not-allowed opacity-40;
 }
-.btn-primary {
-  @apply bg-gold text-card-ink hover:bg-amber-300 active:scale-95;
+.btn:hover:enabled {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 0 var(--color-card-ink);
 }
+.btn:active:enabled {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 0 var(--color-card-ink);
+}
+.btn-primary {
+  @apply bg-gold text-card-ink hover:bg-amber-300;
+}
+.btn-wine {
+  @apply bg-card-back text-cream hover:bg-card-back-dark;
+}
+/* O ghost vive sobre painel escuro: a sombra ink não lê lá — sombra preta e
+   borda creme. */
 .btn-ghost {
-  @apply bg-white/10 text-cream hover:bg-white/20 active:scale-95;
+  @apply border-cream/30 bg-white/10 text-cream hover:bg-white/20;
+  box-shadow: 0 3px 0 0 rgb(0 0 0 / 0.35);
+}
+.btn-ghost:hover:enabled {
+  box-shadow: 0 4px 0 0 rgb(0 0 0 / 0.35);
+}
+.btn-ghost:active:enabled {
+  box-shadow: 0 0 0 0 rgb(0 0 0 / 0.35);
 }
 .btn-call {
-  @apply bg-danger text-cream hover:bg-red-400 active:scale-95;
+  @apply bg-danger text-cream hover:bg-red-400;
 }
+/* O quiet é transparente: borda/sombra ink não leem nem no feltro nem no
+   creme — ele fica chapado mesmo. */
 .btn-quiet {
-  @apply bg-transparent text-cream-muted hover:bg-white/10 hover:text-cream active:scale-95;
+  @apply rounded-xl border-transparent bg-transparent text-cream-muted shadow-none hover:bg-white/10 hover:text-cream active:scale-95;
 }
-
-/* Painéis semitransparentes sobre o feltro. */
+/* Painéis semitransparentes sobre o feltro (dentro da partida). */
 .panel {
   @apply rounded-2xl bg-felt-deep/60 p-4 ring ring-white/10;
 }
 
-/* Catálogo de movimento (fechado): quatro animações, cada uma responde a um
-   evento do jogo. Nada fora desta lista entra no código, e todas morrem no
+/* Painel creme cartoon: as telas de configuração (menu, setup, lobby, sala). */
+.panel-cream {
+  @apply rounded-3xl border-4 border-card-ink bg-cream p-4 text-card-ink sm:p-6;
+  box-shadow: 0 8px 0 0 var(--color-card-ink);
+}
+
+/* Fita de destaque: o band e as caudas rotacionadas por trás — sem clip-path,
+   que destruiria a borda. Posição fica por conta de quem usa (no menu, é
+   absoluta sobre a borda superior do painel). */
+.ribbon {
+  @apply z-0 inline-flex items-center justify-center rounded-md border-4 border-card-ink bg-card-back px-8 py-1.5 font-display text-xl font-black uppercase tracking-widest text-cream;
+  box-shadow: 0 4px 0 0 var(--color-card-ink);
+}
+.ribbon::before,
+.ribbon::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 30%;
+  width: 3rem;
+  height: 3rem;
+  background: var(--color-card-back-dark);
+  border: 4px solid var(--color-card-ink);
+}
+.ribbon::before {
+  left: -1.6rem;
+  transform: rotate(-45deg);
+}
+.ribbon::after {
+  right: -1.6rem;
+  transform: rotate(45deg);
+}
+
+/* Catálogo de movimento: cada animação responde a um evento do jogo (ou a uma
+   ação explícita de interface — o aviso e o placar lateral). Todas morrem no
    reduced-motion acima.
    1. deal-in: a carta virada e o novo topo do descarte entram;
    2. turn-pulse: o chip do jogador da vez pulsa uma vez quando a vez muda;
    3. delta-rise: no fim da rodada, o +N sobe e aparece uma vez;
-   4. danger-pulse: o pulso do "Tempo esgotado". */
+   4. danger-pulse: o pulso do "Tempo esgotado";
+   5. toast-in/out: entrada e saída do aviso flutuante;
+   6. slide-in: o placar lateral entra deslizando da direita. */
 @keyframes tchaca-deal-in {
   from {
     transform: scale(0.9) rotate(-3deg);
@@ -147,6 +212,41 @@ body {
 }
 .danger-pulse {
   animation: tchaca-danger-pulse 900ms ease-in-out infinite;
+}
+@keyframes tchaca-toast-in {
+  from {
+    transform: translateY(-16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes tchaca-toast-out {
+  to {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+}
+.toast-in {
+  animation: tchaca-toast-in 250ms ease-out;
+}
+.toast-out {
+  animation: tchaca-toast-out 250ms ease-in forwards;
+}
+@keyframes tchaca-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.slide-in {
+  animation: tchaca-slide-in 250ms ease-out;
 }
 
 /* A trama de losangos do verso da carta, reaparecida discretíssima — o
