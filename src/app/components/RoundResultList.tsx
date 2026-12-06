@@ -35,13 +35,13 @@ function ResultRow({ row }: { row: RoundRow }) {
             <CardFace key={card.id} card={card} className="w-12 sm:w-16" />
           ))}
         </span>
-        <span className="text-sm text-cream-muted">
-          {TEXT.summary.hand}: <strong className="text-cream">{TEXT.summary.points(row.points)}</strong>
+        <span className="text-sm text-card-ink/70">
+          {TEXT.summary.hand}: <strong className="text-card-ink">{TEXT.summary.points(row.points)}</strong>
         </span>
       </div>
 
       {/* As cartas também em texto, porque as miniaturas são pequenas demais para ler. */}
-      <p className="text-sm text-cream-muted">
+      <p className="text-sm text-card-ink/70">
         {TEXT.summary.cards}: {row.hand.map(cardName).join(' · ')}
       </p>
 

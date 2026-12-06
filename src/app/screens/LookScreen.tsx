@@ -49,7 +49,7 @@ export function LookScreen({ onExitGame }: LookScreenProps) {
       {/* O contexto da olhada é aviso flutuante: entra, fica um tempo e sai —
           o que persiste é a mão e o prompt. */}
       <FloatingNotice title={TEXT.look.title}>
-        <p className="text-sm text-cream-muted">{TEXT.look.intro}</p>
+        <p className="text-sm text-card-ink/70">{TEXT.look.intro}</p>
         <p className="mt-1 text-sm font-semibold">
           {TEXT.pass.lookProgress(
             table.players.length - table.look.pendingIds.length,
@@ -66,7 +66,7 @@ export function LookScreen({ onExitGame }: LookScreenProps) {
           aria-label={TEXT.look.discardTitle}
         >
           <CardFace card={table.discardTop} className="w-24 shrink-0" />
-          <p className="max-w-60 text-sm text-cream-muted">
+          <p className="max-w-60 text-sm text-card-ink/70">
             {TEXT.look.discardStart(table.discardTop)}
           </p>
         </section>

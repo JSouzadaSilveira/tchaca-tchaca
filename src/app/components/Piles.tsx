@@ -30,7 +30,7 @@ export function Piles({ drawCount, discardTop, discardCount, flipped }: PilesPro
             className="deal-in w-20 sm:w-24 lg:w-32 xl:w-40 2xl:w-48"
           />
         ) : (
-          <div className="aspect-5/7 w-20 rounded-lg border-2 border-dashed border-white/25 sm:w-24 lg:w-32 xl:w-40 2xl:w-48" />
+          <div className="aspect-5/7 w-20 rounded-lg border-2 border-dashed border-card-ink/30 sm:w-24 lg:w-32 xl:w-40 2xl:w-48" />
         )}
       </Pile>
       {flipped && (
@@ -51,7 +51,7 @@ function Pile({ label, note, children }: { label: string; note?: string; childre
     <div className="flex flex-col items-center gap-1">
       {children}
       <span className="text-sm font-semibold">{label}</span>
-      {note && <span className="max-w-40 text-center text-xs text-cream-muted">{note}</span>}
+      {note && <span className="max-w-40 text-center text-xs text-card-ink/70">{note}</span>}
     </div>
   )
 }

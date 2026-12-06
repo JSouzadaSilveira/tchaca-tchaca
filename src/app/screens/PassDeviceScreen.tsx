@@ -49,7 +49,7 @@ export function PassDeviceScreen() {
       <p className="text-lg text-cream-muted">{hint}</p>
 
       {callerName && !finished && (
-        <p className="rounded-xl bg-danger/20 px-4 py-2 font-semibold">{TEXT.pass.finalLap(callerName)}</p>
+        <p className="chip chip-danger rounded-xl px-4 py-2 font-semibold">{TEXT.pass.finalLap(callerName)}</p>
       )}
 
       {/* Na olhada inicial todos olham ao mesmo tempo: qualquer um que ainda
@@ -81,7 +81,7 @@ export function PassDeviceScreen() {
       )}
 
       <section className="panel w-full text-left" aria-label={TEXT.pass.recent}>
-        <h2 className="mb-2 text-sm font-semibold tracking-wide text-cream-muted uppercase">
+        <h2 className="mb-2 text-sm font-semibold tracking-wide text-card-ink/70 uppercase">
           {TEXT.pass.recent}
         </h2>
         <EventList events={table.log} players={table.players} limit={3} />

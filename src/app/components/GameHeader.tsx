@@ -15,7 +15,7 @@ export function GameHeader({ round, onOpenRules, onExitGame }: GameHeaderProps) 
     <header className="flex items-center justify-between gap-2 sm:gap-3">
       <h1 className="font-display text-xl font-extrabold tracking-tight">{GAME_NAME}</h1>
       {/* A rodada é informação de jogo: badge visível, não texto apagado. */}
-      <span className="rounded-full border-2 border-cream/40 bg-white/10 px-3 py-1 text-sm font-bold text-cream">
+      <span className="chip chip-paper rounded-full text-sm font-bold">
         {TEXT.table.round(round)}
       </span>
       <div className="flex items-center gap-2">

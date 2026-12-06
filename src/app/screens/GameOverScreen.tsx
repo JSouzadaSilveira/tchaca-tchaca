@@ -48,7 +48,7 @@ export function GameOverScreen({ onRestart }: GameOverScreenProps) {
             return (
               <li
                 key={player.id}
-                className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 ${won ? 'bg-gold font-bold text-card-ink' : ''}`}
+                className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 ${won ? 'sticker bg-gold font-bold text-card-ink' : ''}`}
               >
                 <span className="flex items-center gap-2">
                   {index + 1}. {player.name}

@@ -45,7 +45,7 @@ export function ActionBar({
   return (
     <section className="panel flex flex-col gap-3" aria-label={TEXT.table.panel}>
       {callerName && (
-        <p className="rounded-xl bg-danger/20 px-3 py-2 text-sm font-semibold">
+        <p className="chip chip-danger w-full justify-center rounded-xl px-3 py-2 text-sm font-semibold">
           {TEXT.table.finalLap(callerName)}
         </p>
       )}
@@ -53,7 +53,7 @@ export function ActionBar({
       {/* Online: a jogada saiu e o servidor ainda não respondeu. Dizer isso
           vale mais que botões mortos. */}
       {locked && (
-        <p role="status" aria-live="polite" className="text-sm font-semibold text-gold">
+        <p role="status" aria-live="polite" className="text-sm font-semibold text-gold-dark">
           {TEXT.table.sent}
         </p>
       )}
@@ -102,7 +102,7 @@ export function ActionBar({
                   ? TEXT.table.pickPeek
                   : TEXT.table.pickSwap(view.discardTop)}
               </h2>
-              <p className="text-sm text-cream-muted">
+              <p className="text-sm text-card-ink/70">
                 {pending === 'peek' ? TEXT.table.peekHint : TEXT.table.takeDiscardHint}
               </p>
               <button type="button" className="btn btn-quiet" onClick={() => onPending('none')}>
@@ -116,7 +116,7 @@ export function ActionBar({
               <h2 className="text-lg font-bold">
                 {view.flipped ? TEXT.table.decide(view.flipped) : TEXT.table.decideHint}
               </h2>
-              <p className="text-sm text-cream-muted">{TEXT.table.decideHint}</p>
+              <p className="text-sm text-card-ink/70">{TEXT.table.decideHint}</p>
               <Countdown deadline={turnDeadline ?? null} />
               <button
                 type="button"
@@ -159,7 +159,7 @@ export function ActionBar({
           {phase === 'turn-end' && confirmingCall && (
             <>
               <h2 className="text-lg font-bold">{TEXT.table.callConfirm}</h2>
-              <p className="text-sm text-cream-muted">{TEXT.table.callWarning}</p>
+              <p className="text-sm text-card-ink/70">{TEXT.table.callWarning}</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <button
                   type="button"
@@ -204,7 +204,7 @@ function ChoiceButton({
       onClick={onClick}
     >
       <span className="text-base lg:w-36 lg:shrink-0">{title}</span>
-      <span className="text-xs font-normal text-cream-muted">{hint}</span>
+      <span className="text-xs font-normal text-card-ink/70">{hint}</span>
     </button>
   )
 }

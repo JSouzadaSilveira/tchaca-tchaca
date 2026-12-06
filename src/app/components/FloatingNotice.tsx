@@ -1,4 +1,4 @@
-// Aviso flutuante: entra deslizando do topo, fica um tempo e sai com
+// Aviso flutuante: entra deslizando da esquerda, fica um tempo e sai com
 // animação. Para mensagens de contexto que não precisam ficar na tela para
 // sempre — o conteúdo que vale continuamente mora fora daqui.
 import { useEffect, useState, type ReactNode } from 'react'
@@ -27,19 +27,19 @@ export function FloatingNotice({ title, children, duration = 6000 }: FloatingNot
   if (phase === 'gone') return null
 
   return (
-    // O wrapper segura o posicionamento; o animado só sobe e desce, para os
+    // O wrapper ancora à esquerda; o animado só desliza no eixo X, para os
     // dois transforms não brigar.
-    <div className="pointer-events-none fixed inset-x-0 top-20 z-30 flex justify-center px-4">
+    <div className="pointer-events-none fixed left-3 top-20 z-30 w-[calc(100%-1.5rem)] max-w-md">
       <div
         role="status"
         aria-live="polite"
-        className={`panel pointer-events-auto relative w-full max-w-md shadow-xl ${phase === 'hide' ? 'toast-out' : 'toast-in'}`}
+        className={`panel pointer-events-auto relative w-full ${phase === 'hide' ? 'notice-out' : 'notice-in'}`}
       >
         <button
           type="button"
           aria-label={TEXT.rules.close}
           onClick={() => setPhase('hide')}
-          className="absolute right-2 top-2 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-cream/30 bg-white/10 text-base font-bold text-cream transition duration-150 hover:bg-white/20 active:scale-95"
+          className="absolute right-2 top-2 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-card-ink bg-white text-base font-bold text-card-ink transition duration-150 hover:bg-cream active:translate-y-0.5"
         >
           ×
         </button>

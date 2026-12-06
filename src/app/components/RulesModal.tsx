@@ -65,7 +65,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="panel max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-b-none bg-felt-deep sm:rounded-2xl"
+        className="panel max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-b-none sm:rounded-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="mb-3 flex items-center justify-between gap-4">
@@ -92,9 +92,9 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
         {RULES.map((section) => (
           <section key={section.title}>
             <h3 className="font-bold">{section.title}</h3>
-            <p className="text-sm text-cream-muted">{section.text}</p>
+            <p className="text-sm text-card-ink/70">{section.text}</p>
             {section.items && (
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-cream-muted">
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-card-ink/70">
                 {section.items.map((item) => (
                   <li key={item}>{item}</li>
                 ))}

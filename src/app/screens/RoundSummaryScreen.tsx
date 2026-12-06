@@ -19,7 +19,7 @@ export function RoundSummaryScreen() {
       </header>
 
       {result.tiebreak && (
-        <p role="status" className="rounded-xl bg-gold/20 px-4 py-3 text-center font-semibold">
+        <p role="status" className="chip chip-gold w-full justify-center rounded-xl px-4 py-3 font-semibold">
           {TEXT.summary.tiebreak}
         </p>
       )}

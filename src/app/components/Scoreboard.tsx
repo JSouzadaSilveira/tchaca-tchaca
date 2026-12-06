@@ -31,11 +31,11 @@ export function Scoreboard() {
           return (
             <li
               key={player.id}
-              className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 ring ${player.isActor ? 'turn-pulse bg-gold text-card-ink ring-gold' : 'bg-felt-deep/60 text-cream ring-white/10'}`}
+              className={`sticker flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-card-ink ${player.isActor ? 'turn-pulse bg-gold' : 'bg-white'}`}
             >
               {/* A posição do leaderboard: ouro para quem abre. */}
               <span
-                className={`w-7 shrink-0 text-center font-display text-sm font-black ${index === 0 ? 'text-gold' : 'text-cream-muted'}`}
+                className={`w-7 shrink-0 text-center font-display text-sm font-black ${index === 0 ? 'text-gold-dark' : 'text-card-ink/50'}`}
               >
                 {TEXT.scoreboard.rank(index + 1)}
               </span>
@@ -43,7 +43,7 @@ export function Scoreboard() {
               <span className="text-lg font-bold tabular-nums">{player.score}</span>
               {delta && (
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${delta.outcome === 'zero' ? 'bg-white/15 text-cream' : 'bg-gold/20 text-gold'}`}
+                  className={`rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${delta.outcome === 'zero' ? 'bg-card-ink/10 text-card-ink' : 'bg-gold text-card-ink'}`}
                 >
                   {deltaLabel(delta)}
                 </span>
@@ -58,7 +58,7 @@ export function Scoreboard() {
         })}
       </ol>
       {/* Uma linha por placar: o jogo está perto de acabar, ou acabou. */}
-      <p className="text-xs text-cream-muted" aria-live="polite">
+      <p className="text-xs opacity-75" aria-live="polite">
         {winnerName
           ? TEXT.gameOver.wins(winnerName)
           : TEXT.scoreboard.toLimit(missing, table.scoreLimit)}

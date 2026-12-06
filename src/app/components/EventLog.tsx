@@ -15,13 +15,13 @@ interface EventListProps {
 export function EventList({ events, players, limit }: EventListProps) {
   const lines = describeEvents(events, (playerId) => playerName(players, playerId))
   if (lines.length === 0) {
-    return <p className="text-sm text-cream-muted">{TEXT.pass.nothingYet}</p>
+    return <p className="text-sm text-card-ink/70">{TEXT.pass.nothingYet}</p>
   }
 
   // Mais recente primeiro.
   const recent = (limit === undefined ? [...lines] : lines.slice(-limit)).reverse()
   return (
-    <ol className="space-y-1 text-sm text-cream-muted">
+    <ol className="space-y-1 text-sm text-card-ink/70">
       {recent.map((line, index) => (
         <li key={lines.length - index}>{line}</li>
       ))}
@@ -33,7 +33,7 @@ export function EventLog() {
   const { table } = useGame()
   return (
     <details className="panel">
-      <summary className="cursor-pointer text-sm font-semibold text-cream">
+      <summary className="cursor-pointer text-sm font-semibold">
         {TEXT.log.title}
       </summary>
       {/* Aberto, o histórico inteiro fica acessível: rolagem em vez de teto. */}

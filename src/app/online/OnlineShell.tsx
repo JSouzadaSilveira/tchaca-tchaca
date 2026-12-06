@@ -30,7 +30,7 @@ export function OnlineShell({ onExit }: OnlineShellProps) {
         <div className="fixed inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:bottom-auto sm:top-3 sm:right-3 sm:w-96">
           <div
             role="alert"
-            className="flex items-start justify-between gap-3 rounded-xl bg-danger px-4 py-3 text-sm font-semibold shadow-lg"
+            className="sticker flex items-start justify-between gap-3 rounded-xl bg-danger px-4 py-3 text-sm font-semibold text-cream"
           >
             <span>{TEXT.online.errors[error]}</span>
             <button

@@ -21,7 +21,7 @@ export function ConfirmDialog({
   return (
     <Modal title={title} onClose={onCancel}>
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-cream-muted">{description}</p>
+        <p className="text-sm text-card-ink/70">{description}</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <button type="button" className="btn btn-call" onClick={onConfirm}>
             {confirmLabel}

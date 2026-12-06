@@ -45,7 +45,7 @@ export function Opponents({ players, meId }: OpponentsProps) {
           <li
             key={player.id}
             style={style}
-            className="flex items-center gap-2 rounded-xl bg-felt-deep/60 px-3 py-2 ring ring-white/10 transition-transform duration-300 xl:translate-x-[var(--arc-x)] xl:translate-y-[var(--arc-y)]"
+            className="sticker flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-card-ink transition-transform duration-300 xl:translate-x-[var(--arc-x)] xl:translate-y-[var(--arc-y)]"
           >
             <span className="text-sm font-semibold">{player.name}</span>
             <span className="flex gap-1">

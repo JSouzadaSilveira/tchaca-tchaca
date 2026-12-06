@@ -60,12 +60,12 @@ export function OnlineGameShell() {
       {(offNames.length > 0 || conn !== 'online') && (
         <div className="flex flex-col gap-1 px-3 pt-3 sm:px-4">
           {offNames.length > 0 && (
-            <p role="status" className="rounded-xl bg-danger/20 px-4 py-2 text-center text-sm font-semibold">
+            <p role="status" className="chip chip-danger w-full justify-center rounded-xl px-4 py-2 text-sm font-semibold">
               {TEXT.online.status.disconnected(offNames.join(', '))}
             </p>
           )}
           {conn !== 'online' && (
-            <p role="status" className="rounded-xl bg-gold/20 px-4 py-2 text-center text-sm font-semibold">
+            <p role="status" className="chip chip-gold w-full justify-center rounded-xl px-4 py-2 text-sm font-semibold">
               {conn === 'offline' ? TEXT.online.status.reconnecting : TEXT.online.status.connecting}
             </p>
           )}
@@ -108,7 +108,7 @@ function LookWaitingScreen() {
         </p>
       )}
       <section className="panel w-full text-left" aria-label={TEXT.pass.recent}>
-        <h2 className="mb-2 text-sm font-semibold tracking-wide text-cream-muted uppercase">
+        <h2 className="mb-2 text-sm font-semibold tracking-wide text-card-ink/70 uppercase">
           {TEXT.pass.recent}
         </h2>
         <EventList events={table.log} players={table.players} limit={5} />
@@ -130,7 +130,7 @@ function RoundOverScreen({ onReveal }: { onReveal: () => void }) {
         {TEXT.pass.reveal}
       </button>
       <section className="panel w-full text-left" aria-label={TEXT.pass.recent}>
-        <h2 className="mb-2 text-sm font-semibold tracking-wide text-cream-muted uppercase">
+        <h2 className="mb-2 text-sm font-semibold tracking-wide text-card-ink/70 uppercase">
           {TEXT.pass.recent}
         </h2>
         <EventList events={table.log} players={table.players} limit={3} />

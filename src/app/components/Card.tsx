@@ -22,7 +22,7 @@ export function CardFace({ card, className = '', ...rest }: CardDivProps & { car
       data-card-id={card.id}
       role="img"
       aria-label={cardName(card)}
-      className={`@container relative flex aspect-5/7 items-center justify-center overflow-hidden rounded-lg border border-card-ink/15 bg-card font-bold shadow-md ${isRedSuit(card.suit) ? 'text-card-red' : 'text-card-ink'} ${className}`}
+      className={`@container relative flex aspect-5/7 items-center justify-center overflow-hidden sticker rounded-lg bg-card font-bold ${isRedSuit(card.suit) ? 'text-card-red' : 'text-card-ink'} ${className}`}
       {...rest}
     >
       <span className={`absolute top-[6%] left-[7%] ${corner} ${cornerSize}`}>
@@ -45,5 +45,6 @@ export function CardFace({ card, className = '', ...rest }: CardDivProps & { car
 
 /** Verso da carta. Nunca recebe dados da carta que está embaixo. */
 export function CardBack({ className = '', ...rest }: CardDivProps) {
-  return <div aria-hidden="true" className={`card-back aspect-5/7 rounded-lg ${className}`} {...rest} />
+  // Borda ink sem o adesivo: a sombra dele destruiria o frame inset do verso.
+  return <div aria-hidden="true" className={`card-back aspect-5/7 rounded-lg border-2 border-card-ink ${className}`} {...rest} />
 }

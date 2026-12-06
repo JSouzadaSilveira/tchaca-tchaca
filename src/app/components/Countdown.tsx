@@ -50,7 +50,7 @@ export function Countdown({ deadline }: { deadline: TurnDeadline | null }) {
     )
   }
   return (
-    <p className="text-sm font-semibold text-cream-muted" role="timer" aria-live="off">
+    <p className="text-sm font-semibold opacity-80" role="timer" aria-live="off">
       {TEXT.table.timeLeft(left)}
     </p>
   )

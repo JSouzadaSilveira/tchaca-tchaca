@@ -10,7 +10,7 @@ interface ScoreHistoryTableProps {
 
 export function ScoreHistoryTable({ history, players }: ScoreHistoryTableProps) {
   if (history.length === 0) {
-    return <p className="text-sm text-cream-muted">{TEXT.scoreboard.historyEmpty}</p>
+    return <p className="text-sm text-card-ink/70">{TEXT.scoreboard.historyEmpty}</p>
   }
 
   return (
@@ -30,14 +30,14 @@ export function ScoreHistoryTable({ history, players }: ScoreHistoryTableProps) 
         </thead>
         <tbody>
           {history.map((record) => (
-            <tr key={record.round} className="border-t border-white/10">
-              <th scope="row" className="py-1 pr-2 text-left text-xs font-semibold text-cream-muted">
+            <tr key={record.round} className="border-t border-card-ink/15">
+              <th scope="row" className="py-1 pr-2 text-left text-xs font-semibold text-card-ink/70">
                 {TEXT.scoreboard.historyRound(record.round)}
               </th>
               {players.map((player) => {
                 const row = record.rows.find((entry) => entry.playerId === player.id)
                 return (
-                  <td key={player.id} className="px-2 py-1 text-right text-cream-muted">
+                  <td key={player.id} className="px-2 py-1 text-right text-card-ink/70">
                     {row ? deltaLabel(row) : '—'}
                   </td>
                 )
@@ -46,8 +46,8 @@ export function ScoreHistoryTable({ history, players }: ScoreHistoryTableProps) 
           ))}
         </tbody>
         <tfoot>
-          <tr className="border-t border-white/25 font-bold">
-            <th scope="row" className="py-1 pr-2 text-left text-xs text-cream-muted">
+          <tr className="border-t border-card-ink/25 font-bold">
+            <th scope="row" className="py-1 pr-2 text-left text-xs text-card-ink/70">
               {TEXT.scoreboard.historyTotal}
             </th>
             {players.map((player) => (
