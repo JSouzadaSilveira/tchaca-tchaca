@@ -33,6 +33,82 @@
           }
         ]
       }
+    },
+    {
+      "files": ["src/protocol/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react",
+                "message": "O protocolo é compartilhado com o servidor: sem React."
+              },
+              {
+                "name": "react-dom",
+                "message": "O protocolo é compartilhado com o servidor: sem React."
+              },
+              {
+                "name": "../app/*",
+                "message": "O protocolo não pode importar a interface."
+              },
+              {
+                "name": "../i18n/*",
+                "message": "O protocolo não pode importar textos da interface."
+              },
+              {
+                "name": "../server/*",
+                "message": "O protocolo não pode importar o servidor: ele serve ao servidor."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/server/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react",
+                "message": "O servidor não pode depender de React."
+              },
+              {
+                "name": "react-dom",
+                "message": "O servidor não pode depender de React."
+              },
+              {
+                "name": "../app/*",
+                "message": "O servidor não pode importar a interface: ele só fala por src/protocol."
+              },
+              {
+                "name": "../i18n/*",
+                "message": "O servidor não pode importar textos da interface."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/app/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/server/**"],
+                "message": "O cliente fala com o servidor só por src/protocol."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

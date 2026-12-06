@@ -10,6 +10,12 @@ export interface GameApi {
   table: PublicView
   /** Manda uma jogada para o motor. */
   send: (action: Action) => void
+  /**
+   * True entre a jogada enviada e a resposta (online: até chegar o próximo
+   * estado do servidor). Desabilita os controles para um clique não virar dois.
+   * No modo "mesmo aparelho" nem existe: o motor responde na hora.
+   */
+  busy?: boolean
   /** Confirma que o aparelho está com `playerId`, que passa a ver as próprias cartas. */
   takeDevice: (playerId: string) => void
   /** Abre o resultado da rodada, que todos podem ver. */

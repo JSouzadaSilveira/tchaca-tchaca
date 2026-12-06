@@ -1,5 +1,6 @@
 // Todos os textos do jogo, em português. A interface não tem texto fora daqui.
 import type { Card, PublicEvent, Rank, Suit } from '../engine'
+import type { ErrorCode } from '../protocol/messages'
 
 export const GAME_NAME = 'Tchaca Tchaca'
 
@@ -272,6 +273,66 @@ export const TEXT = {
     title: 'Algo deu errado',
     hint: 'A partida não conseguiu continuar. Você pode recomeçar.',
     retry: 'Recomeçar',
+  },
+  online: {
+    lobby: {
+      title: 'Jogar online',
+      intro: 'Crie uma sala e chame os amigos: cada um joga do próprio aparelho.',
+      name: 'Seu nome',
+      nameRequired: 'Digite o seu nome.',
+      create: 'Criar sala',
+      hasCode: 'Recebeu um código?',
+      code: 'Código da sala',
+      codeRequired: 'Digite o código da sala.',
+      join: 'Entrar na sala',
+      back: 'Voltar ao modo local',
+    },
+    room: {
+      code: 'Código da sala',
+      codeHint: 'Quem entra de outro aparelho digita este código.',
+      players: (count: number) => `Jogadores (${count})`,
+      host: 'Anfitrião',
+      you: 'você',
+      disconnected: 'desconectou',
+      start: 'Começar a partida',
+      missing: (missing: number) =>
+        missing === 1
+          ? 'Falta 1 jogador para começar.'
+          : `Faltam ${missing} jogadores para começar.`,
+      waitingHost: 'Aguardando o anfitrião começar a partida.',
+      leave: 'Sair da sala',
+      closeRoom: 'Encerrar sala para todos',
+    },
+    status: {
+      connecting: 'Conectando ao servidor…',
+      reconnecting: 'Conexão caiu. Reconectando…',
+      looking: (name: string) => `${name} está olhando as cartas…`,
+      // O aviso cita quem caiu; quando há mais de um, a tela junta os nomes.
+      disconnected: (names: string) => `${names} desconectou — aguardando reconexão.`,
+      roundOverHint: 'Todas as mãos foram reveladas. Abra o resultado quando quiser.',
+    },
+    look: {
+      // Online não há aparelho para passar: quem termina conclui a própria olhada.
+      done: 'Concluir olhada',
+    },
+    gameOver: {
+      waiting: 'Aguardando o anfitrião começar outra partida.',
+    },
+    // O recorde garante que todo motivo de recusa do servidor tenha frase própria.
+    errors: {
+      'invalid-message': 'O servidor não entendeu uma mensagem. Atualize a página.',
+      'bad-name': 'Esse nome não vale: está vazio ou é longo demais.',
+      'name-taken': 'Alguém na sala já usa esse nome. Escolha outro.',
+      'room-not-found': 'Sala não encontrada. Confira o código.',
+      'room-full': 'A sala está cheia.',
+      'room-closed': 'A sala foi encerrada no servidor.',
+      'already-started': 'A partida dessa sala já começou.',
+      'not-host': 'Só o anfitrião pode fazer isso.',
+      'not-enough-players': 'A partida precisa de mais jogadores.',
+      'bad-token': 'Sua sessão não vale mais. Entre na sala de novo.',
+      'not-in-room': 'Você não está mais nessa sala.',
+      'game-error': 'O servidor recusou essa jogada.',
+    } as Record<ErrorCode, string>,
   },
 } as const
 

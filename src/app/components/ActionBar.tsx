@@ -13,13 +13,16 @@ interface ActionBarProps {
   confirmingCall: boolean
   onConfirmingCall: (confirming: boolean) => void
   send: (action: Action) => void
+  /** Online: jogada a caminho do servidor — nenhum botão de jogada responde. */
+  busy?: boolean
 }
 
-export function ActionBar({ view, pending, onPending, confirmingCall, onConfirmingCall, send }: ActionBarProps) {
+export function ActionBar({ view, pending, onPending, confirmingCall, onConfirmingCall, send, busy }: ActionBarProps) {
   const { me, phase } = view
   const can = (type: Action['type']) => view.legal.some((action) => action.type === type)
   const callerName = view.tchaca ? playerName(view.players, view.tchaca.callerId) : null
   const choosing = pending !== 'none'
+  const locked = busy === true
 
   return (
     <section className="panel flex flex-col gap-3" aria-label={TEXT.table.panel}>
@@ -37,18 +40,19 @@ export function ActionBar({ view, pending, onPending, confirmingCall, onConfirmi
             <ChoiceButton
               title={TEXT.table.flip}
               hint={TEXT.table.flipHint}
+              disabled={locked}
               onClick={() => send({ type: 'flip', playerId: me.id })}
             />
             <ChoiceButton
               title={TEXT.table.peek}
               hint={TEXT.table.peekHint}
-              disabled={!can('peek')}
+              disabled={!can('peek') || locked}
               onClick={() => onPending('peek')}
             />
             <ChoiceButton
               title={TEXT.table.takeDiscard}
               hint={TEXT.table.takeDiscardHint}
-              disabled={!can('take-discard')}
+              disabled={!can('take-discard') || locked}
               onClick={() => onPending('take')}
             />
           </div>
@@ -80,6 +84,7 @@ export function ActionBar({ view, pending, onPending, confirmingCall, onConfirmi
           <button
             type="button"
             className="btn btn-ghost"
+            disabled={locked}
             onClick={() => send({ type: 'discard-flipped', playerId: me.id })}
           >
             {TEXT.table.discard}
@@ -94,12 +99,18 @@ export function ActionBar({ view, pending, onPending, confirmingCall, onConfirmi
             <button
               type="button"
               className="btn btn-primary"
+              disabled={locked}
               onClick={() => send({ type: 'end-turn', playerId: me.id })}
             >
               {TEXT.table.pass}
             </button>
             {can('tchaca') && (
-              <button type="button" className="btn btn-call" onClick={() => onConfirmingCall(true)}>
+              <button
+                type="button"
+                className="btn btn-call"
+                disabled={locked}
+                onClick={() => onConfirmingCall(true)}
+              >
                 {TEXT.table.call}
               </button>
             )}
@@ -115,6 +126,7 @@ export function ActionBar({ view, pending, onPending, confirmingCall, onConfirmi
             <button
               type="button"
               className="btn btn-call"
+              disabled={locked}
               onClick={() => send({ type: 'tchaca', playerId: me.id })}
             >
               {TEXT.table.callYes}

@@ -27,19 +27,29 @@ exatamente ela cobre não está documentado aqui. Candidatos prováveis: polimen
 da experiência no mesmo aparelho (animações, layout responsivo, acessibilidade)
 e deploy do protótipo. **Confirme antes de trabalhar nela.**
 
-## Fase 4 — Jogo online com servidor autoritativo (rascunho)
+## Fase 4 — Jogo online com servidor autoritativo (em implementação)
 
 O README diz: "na Fase 4, o servidor manda a mesma visão para cada jogador".
-O motor já foi desenhado para isso — é o motivo das fronteiras da arquitetura:
+O motor já foi desenhado para isso — é o motivo das fronteiras da arquitetura.
+O desenho abaixo está fechado; a implementação está em andamento:
 
-- O servidor guarda o `GameState` e aplica as ações dos clientes com `applyAction`, que valida tudo e recusa jogada ilegal ou fora da vez com `RuleError`: um cliente não confiável não consegue fazer nada que as regras não permitam.
-- Cada cliente recebe só `viewFor(state, playerId)`; as cartas alheias nem existem na mensagem, então não há segredo para proteger depois.
-- Os únicos tipos que atravessam a rede são `Action` (cliente → servidor), a `PlayerView` e, se houver, os `PublicEvent`s do histórico (servidor → cliente).
-- O motor continua sem imports de React ou DOM, exigência verificada em `.oxlintrc.json`.
+- **Servidor** (`src/server/`): Node autoritativo num processo único que, em produção, também serve o `dist/` estático via `sirv`, na porta `process.env.PORT ?? 8787`, com `/healthz` para healthcheck. `rooms.ts` concentra toda a lógica de salas, `session.ts` é a cola entre o WebSocket e as salas, `main.ts` é o processo. Importa só `engine` e `protocol`.
+- **Transporte**: WebSocket puro com a biblioteca `ws` (^8). Sem Socket.IO: impõe um protocolo próprio em cima do WebSocket, e o protocolo já é nosso, em `src/protocol`, sem dependência de plataforma. Sem SSE: cobre só um sentido (servidor → cliente), quando um único canal bidirecional basta. Sem PartyKit: plataforma gerenciada que fica de plano B.
+- **Protocolo** (`src/protocol/`): os únicos tipos que atravessam a rede — `ClientMessage`, `ServerMessage`, `RoomView`, `GameSync`, `ErrorCode` — com guards de tipo. O cliente fala com o servidor exclusivamente por aqui; sem React nem DOM, exigência verificada em `.oxlintrc.json`.
+- **Estado e visões**: o `GameState` nunca sai do servidor. Cada conexão recebe a `PublicView` mais a própria `PlayerView`, montadas pelo `viewFor` já existente, como snapshot completo a cada evento — sem diffs. As cartas alheias nem existem na mensagem, então não há segredo para proteger depois; `applyAction` revalida tudo no servidor, e o `playerId` da ação recebida é sobrescrito pelo do lugar da conexão.
+- **Salas**: em memória (`Map`), com código de 4 caracteres.
+- **Testes**: `src/server/__tests__/`, incluindo a privacidade verificada no fio — nenhum payload entregue a um cliente contém id de carta que ele não pode ver — e os do cliente online em `src/app/__tests__/online-*.test.tsx`. O motor e seus testes não mudam: a fronteira que a Fase 1 preparou é o que torna esta fase possível.
 
-O que a fase ainda precisa definir: transporte (por exemplo, WebSocket),
-sessões e reconexão, onde nasce o `GameConfig` e como o `Rng` do servidor é
-compartilhado nos testes.
+Os quatro pontos que o rascunho pedia definir, respondidos:
+
+- **Transporte**: WebSocket puro com `ws`.
+- **Sessões e reconexão**: cada lugar da sala tem um token gerado com `node:crypto`, entregue só na mensagem `joined` e guardado em `localStorage` (chave `tchaca-online:v1`); o cliente reconecta com `rejoin`, que substitui o socket antigo. Desconectar em jogo não remove o jogador: a rodada espera, e os demais veem "X desconectou".
+- **Origem do `GameConfig`**: o anfitrião cria a sala escolhendo o `scoreLimit` (padrão 50); os jogadores da partida são os lugares da sala.
+- **`Rng` do servidor**: vem de `node:crypto`; nos testes, injeta-se o `createSeededRng` do motor.
+
+Limites operacionais: ping de vida a cada 30s, `maxPayload` de 4KB, 20 mensagens/s por conexão, no máximo 100 salas e 300 conexões; salas vazias são destruídas por GC (5 minutos no lobby, 10 minutos em jogo sem ninguém conectado). Reiniciar o processo derruba as salas — aceitável na v1 e documentado no README.
+
+Ficou de fora da v1: timer de turno (quem sai segura a rodada até reconectar), persistência entre reinícios e chat.
 
 ## Regras assumidas
 
@@ -48,3 +58,8 @@ lista está no fim da seção "Regras implementadas" do `README.md` (quem começ
 cada rodada, proibição de tchaca-tchaca na última volta, desempate no limite,
 pontuação-limite padrão). Se o plano original disser algo diferente, mude motor,
 testes e README juntos.
+
+O modo online acrescentou decisões próprias, listadas junto das outras no
+README: sem timer de turno, próxima rodada pedida por qualquer jogador
+conectado, nova partida pelo anfitrião no fim do jogo e salas em memória
+(reiniciar o servidor encerra as partidas).

@@ -1,0 +1,136 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { TEXT } from '../../i18n/pt-BR'
+import { SetupScreen } from '../screens/SetupScreen'
+import { player, renderOnline, roomOf, serverOpen, serverPush } from './online-fixtures'
+
+describe('lobby online', () => {
+  it('cria a sala e mostra o código com a lista de lugares', async () => {
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+
+    await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+
+    expect(sockets[0].sentPayloads()).toEqual([{ type: 'create', name: 'Ana' }])
+
+    serverPush(sockets[0], {
+      type: 'joined',
+      playerId: 'p1',
+      token: 'token-1',
+      room: roomOf('ABCD', [player('p1', 'Ana')]),
+    })
+
+    expect(screen.getByText('ABCD')).toBeInTheDocument()
+    expect(screen.getByText('Ana')).toBeInTheDocument()
+    // As credenciais do lugar ficam guardadas para a reconexão reentrar sozinha.
+    expect(JSON.parse(localStorage.getItem('tchaca-online:v1') ?? 'null')).toEqual({
+      code: 'ABCD',
+      playerId: 'p1',
+      token: 'token-1',
+      name: 'Ana',
+    })
+  })
+
+  it('o anfitrião só começa com a mesa completa', async () => {
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+    serverPush(sockets[0], {
+      type: 'joined',
+      playerId: 'p1',
+      token: 'token-1',
+      room: roomOf('ABCD', [player('p1', 'Ana')]),
+    })
+
+    // Dois amigos entraram: ainda faltam lugares.
+    serverPush(sockets[0], {
+      type: 'sync',
+      room: roomOf('ABCD', [player('p1', 'Ana'), player('p2', 'Beto'), player('p3', 'Cida')]),
+      game: null,
+    })
+
+    const start = () => screen.getByRole('button', { name: TEXT.online.room.start })
+    expect(start()).toBeDisabled()
+    expect(screen.getByText(TEXT.online.room.missing(1))).toBeInTheDocument()
+
+    serverPush(sockets[0], {
+      type: 'sync',
+      room: roomOf('ABCD', [
+        player('p1', 'Ana'),
+        player('p2', 'Beto'),
+        player('p3', 'Cida'),
+        player('p4', 'Duda'),
+      ]),
+      game: null,
+    })
+
+    expect(start()).toBeEnabled()
+    // Quem não é anfitrião não vê o botão, só a espera.
+    serverPush(sockets[0], {
+      type: 'sync',
+      room: { ...roomOf('ABCD', [player('p2', 'Beto'), player('p1', 'Ana')]), hostId: 'p2' },
+      game: null,
+    })
+    expect(screen.queryByRole('button', { name: TEXT.online.room.start })).toBeNull()
+    expect(screen.getByText(TEXT.online.room.waitingHost)).toBeInTheDocument()
+  })
+
+  it('entra num código digitado e pede nome e código antes de mandar qualquer coisa', async () => {
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+
+    // Nome em branco: mensagem local e nenhuma mensagem na rede.
+    const alerts = screen.getAllByRole('alert')
+    expect(
+      alerts.some((alert) => alert.textContent === TEXT.online.lobby.nameRequired),
+    ).toBe(true)
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+    expect(sockets[0].sentPayloads()).toEqual([])
+
+    await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+    await user.type(screen.getByLabelText(TEXT.online.lobby.code), 'zz9')
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.join }))
+
+    // O código vai normalizado em maiúsculas.
+    expect(sockets[0].sentPayloads()).toEqual([{ type: 'join', code: 'ZZ9', name: 'Ana' }])
+  })
+
+  it('recusa de sala desconhecida vira mensagem amigável e limpa a sessão', async () => {
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+    await user.type(screen.getByLabelText(TEXT.online.lobby.code), 'ABCD')
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.join }))
+
+    serverPush(sockets[0], { type: 'error', code: 'room-not-found' })
+
+    expect(screen.getByText(TEXT.online.errors['room-not-found'])).toBeInTheDocument()
+    // Ainda no lobby: pode tentar outro código na hora.
+    expect(screen.getByRole('button', { name: TEXT.online.lobby.join })).toBeInTheDocument()
+    expect(localStorage.getItem('tchaca-online:v1')).toBeNull()
+
+    // O aviso sai da tela quando dispensado.
+    await user.click(screen.getByRole('button', { name: TEXT.rules.close }))
+    expect(screen.queryByText(TEXT.online.errors['room-not-found'])).toBeNull()
+  })
+
+  it('o botão de jogar online aparece na tela de configuração quando há modo online', async () => {
+    const user = userEvent.setup()
+    const onOnline = vi.fn()
+    render(
+      <SetupScreen
+        defaults={{ names: [], scoreLimit: 50 }}
+        onStart={() => {}}
+        onOnline={onOnline}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.title }))
+    expect(onOnline).toHaveBeenCalledTimes(1)
+  })
+})

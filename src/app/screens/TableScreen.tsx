@@ -15,7 +15,7 @@ import { useGame } from '../game-context'
 // Quem monta esta tela (HotSeatShell) usa a fase como chave, então o componente
 // é remontado a cada mudança de fase e as escolhas abaixo começam do zero.
 export function TableScreen() {
-  const { view, table, send } = useGame()
+  const { view, table, send, busy } = useGame()
   const [pending, setPending] = useState<PendingChoice>('none')
   const [confirmingCall, setConfirmingCall] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
@@ -32,6 +32,8 @@ export function TableScreen() {
         : 'none'
 
   const selectSlot = (slot: number) => {
+    // Online a jogada anterior pode ainda estar a caminho: não acumula outra.
+    if (busy) return
     if (phase === 'decide') send({ type: 'keep-flipped', playerId: me.id, slot })
     else if (phase === 'turn' && pending === 'peek') send({ type: 'peek', playerId: me.id, slot })
     else if (phase === 'turn' && pending === 'take') {
@@ -80,6 +82,7 @@ export function TableScreen() {
               confirmingCall={confirmingCall}
               onConfirmingCall={setConfirmingCall}
               send={send}
+              busy={busy}
             />
           </div>
 

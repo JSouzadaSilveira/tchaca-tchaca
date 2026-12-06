@@ -19,6 +19,8 @@ export interface SetupDefaults {
 interface SetupScreenProps {
   defaults: SetupDefaults
   onStart: (config: GameConfig) => void
+  /** Presente só quando o modo online está disponível na build. */
+  onOnline?: () => void
 }
 
 /** Completa a lista de nomes até o máximo de jogadores com nomes padrão. */
@@ -37,7 +39,7 @@ function segmented(active: boolean): string {
 const inputClass =
   'rounded-lg bg-white/10 px-3 py-2 text-base text-cream ring ring-white/15 focus:ring-2 focus:ring-gold focus:outline-none'
 
-export function SetupScreen({ defaults, onStart }: SetupScreenProps) {
+export function SetupScreen({ defaults, onStart, onOnline }: SetupScreenProps) {
   const [count, setCount] = useState(
     Math.min(Math.max(defaults.names.length, MIN_PLAYERS), MAX_PLAYERS),
   )
@@ -163,6 +165,11 @@ export function SetupScreen({ defaults, onStart }: SetupScreenProps) {
       <button type="button" className="btn btn-primary text-lg" disabled={!formValid} onClick={start}>
         {TEXT.setup.start}
       </button>
+      {onOnline && (
+        <button type="button" className="btn btn-ghost" onClick={onOnline}>
+          {TEXT.online.lobby.title}
+        </button>
+      )}
       <button type="button" className="btn btn-quiet" onClick={() => setRulesOpen(true)}>
         {TEXT.setup.rules}
       </button>
