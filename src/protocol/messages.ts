@@ -17,12 +17,34 @@ export interface RoomView {
   code: string
   hostId: string
   players: RoomPlayerView[]
+  /** Tempo por turno da sala, em segundos; 0 é sem limite. */
+  turnSeconds: number
+}
+
+/**
+ * Prazo do relógio do servidor: quem tem de agir e até quando. O cliente ancora
+ * o restante uma única vez por sync contra `serverNow` e conta para baixo por
+ * conta própria — nunca compara com o próprio relógio, para não sofrer com a
+ * diferença de relógio entre as máquinas.
+ */
+export interface TurnDeadline {
+  playerId: string
+  /** Instante de expiração, em ms do relógio do servidor. */
+  endsAt: number
+  /** O agora do servidor quando o sync partiu; base do cálculo do restante. */
+  serverNow: number
 }
 
 /** Partida em andamento: a parte pública e a visão de quem recebe a mensagem. */
 export interface GameSync {
   table: PublicView
   view: PlayerView
+  /**
+   * Prazo relevante para quem recebe: nos turnos é o do jogador da vez (todos
+   * veem o mesmo); na olhada inicial, o próprio de quem ainda está olhando.
+   * Null nas fases públicas e quando a sala é sem limite.
+   */
+  turnDeadline: TurnDeadline | null
 }
 
 /**
@@ -30,7 +52,14 @@ export interface GameSync {
  * e usa o do lugar da conexão — o cliente não pode jogar no lugar de ninguém.
  */
 export type ClientMessage =
-  | { type: 'create'; name: string; /** Limite de pontos da partida; 50 se omitido. */ scoreLimit?: number }
+  | {
+      type: 'create'
+      name: string
+      /** Limite de pontos da partida; 50 se omitido. */
+      scoreLimit?: number
+      /** Tempo por turno, em segundos; 0 é sem limite; 30 se omitido. */
+      turnSeconds?: number
+    }
   | { type: 'join'; code: string; name: string }
   /** Reconexão: o token (recebido no `joined`) prova quem é o jogador. */
   | { type: 'rejoin'; code: string; playerId: string; token: string }

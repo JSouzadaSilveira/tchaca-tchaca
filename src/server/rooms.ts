@@ -8,6 +8,7 @@ import {
   MIN_PLAYERS,
   applyAction,
   createGame,
+  forfeitTurn,
   publicView,
   viewFor,
   type Action,
@@ -21,6 +22,7 @@ import type {
   GameSync,
   RoomView,
   ServerMessage,
+  TurnDeadline,
 } from '../protocol/messages'
 
 /** O que o servidor precisa de uma conexão. Quem adapta o `ws` é session.ts. */
@@ -39,13 +41,30 @@ export interface Seat {
   conn: PlayerConnection | null
 }
 
+/**
+ * Prazo corrente da vez, em relógio do servidor. A chave muda só quando muda
+ * quem precisa agir: as subfases do mesmo turno (turn → decide → turn-end)
+ * compartilham o mesmo instante, e a olhada inicial toda compartilha o do
+ * começo da rodada.
+ */
+interface RoomDeadline {
+  key: string
+  /** Quem precisa agir; null na olhada inicial, onde valem todos os pendentes. */
+  playerId: string | null
+  endsAt: number
+}
+
 /** Sala: lugares fixos e, quando aberta, a partida em curso. */
 export interface Room {
   code: string
   hostId: string
   scoreLimit: number
+  /** Tempo por turno em segundos; 0 é sem limite. */
+  turnSeconds: number
   seats: Seat[]
   game: GameState | null
+  /** Prazo corrente; null quando sem limite, sem partida ou em fase pública. */
+  deadline: RoomDeadline | null
   /** Última vez que alguma conexão esteve na sala. */
   lastConnectedAt: number
   /** Instante em que a sala ficou sem nenhuma conexão; null enquanto há alguém. */
@@ -57,6 +76,8 @@ export interface RoomStoreOptions {
   rng?: Rng
   /** Limite de pontos quando o create não traz um válido (padrão: 50). */
   scoreLimitDefault?: number
+  /** Tempo por turno quando o create não traz um válido (padrão: 30). */
+  turnSecondsDefault?: number
   /** Relógio, para o sweep poder ser testado sem esperar minutos. */
   now?: () => number
 }
@@ -67,6 +88,8 @@ export interface RoomStore {
   handleDisconnect(conn: PlayerConnection): void
   /** GC chamável à mão: quem agenda é o processo (main.ts), nunca este módulo. */
   sweep(): void
+  /** Relógio da partida: pulo quem deixou o prazo vencer; agendado pelo main.ts. */
+  checkDeadlines(): void
   /** Leitura para os testes: a sala pelo código, sem cópia. */
   getRoom(code: string): Room | undefined
   rooms(): Room[]
@@ -81,6 +104,8 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const CODE_LENGTH = 4
 const MAX_ROOMS = 100
 const DEFAULT_SCORE_LIMIT = 50
+/** Tempo por turno quando o create não traz um válido (em segundos). */
+const DEFAULT_TURN_SECONDS = 30
 const NAME_MAX_LENGTH = 20
 /** GC: sala de lobby sem ninguém há mais de 5 minutos. */
 const LOBBY_EMPTY_LIMIT_MS = 5 * 60 * 1000
@@ -95,6 +120,7 @@ function cryptoRandom(): number {
 export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
   const rng = options.rng ?? cryptoRandom
   const scoreLimitDefault = options.scoreLimitDefault ?? DEFAULT_SCORE_LIMIT
+  const turnSecondsDefault = options.turnSecondsDefault ?? DEFAULT_TURN_SECONDS
   const now = options.now ?? (() => Date.now())
   const rooms = new Map<string, Room>()
   /** Índice conexão → onde ela está sentada; quem nunca sentou não está aqui. */
@@ -123,6 +149,7 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
     return {
       code: room.code,
       hostId: room.hostId,
+      turnSeconds: room.turnSeconds,
       players: room.seats.map((seat) => ({
         id: seat.playerId,
         name: seat.name,
@@ -131,10 +158,67 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
     }
   }
 
+  /**
+   * O prazo que este lugar recebe. Nos turnos é um só para todos: o do jogador
+   * da vez, que aparece no painel de espera de quem aguarda. Na olhada inicial
+   * cada pendente recebe o próprio (todos anclados no mesmo instante) e quem
+   * já concluiu não recebe nenhum.
+   */
+  function deadlineFor(room: Room, playerId: string): TurnDeadline | null {
+    const game = room.game
+    if (!game || room.turnSeconds === 0 || !room.deadline) return null
+    const { playerId: named, endsAt } = room.deadline
+    if (named !== null) {
+      return { playerId: named, endsAt, serverNow: now() }
+    }
+    const index = game.players.findIndex((player) => player.id === playerId)
+    if (index === -1 || game.setupDone[index]) return null
+    return { playerId, endsAt, serverNow: now() }
+  }
+
   /** A partida como um lugar a vê: parte pública + visão privada dele. */
   function gameSyncOf(room: Room, playerId: string): GameSync | null {
     if (!room.game) return null
-    return { table: publicView(room.game), view: viewFor(room.game, playerId) }
+    return {
+      table: publicView(room.game),
+      view: viewFor(room.game, playerId),
+      turnDeadline: deadlineFor(room, playerId),
+    }
+  }
+
+  /**
+   * Reancora o prazo da sala no estado atual. A chave muda só quando muda
+   * quem precisa agir, então uma ação dentro do mesmo turno não recomeça o
+   * relógio — e a olhada inicial inteira corre no instante do começo da rodada.
+   */
+  function refreshDeadline(room: Room): void {
+    const game = room.game
+    if (!game || room.turnSeconds === 0) {
+      room.deadline = null
+      return
+    }
+    const ms = room.turnSeconds * 1000
+    if (game.phase === 'setup') {
+      const pending = game.setupDone.some((done) => !done)
+      const key = `setup:${game.round}`
+      if (!pending) {
+        room.deadline = null
+      } else if (room.deadline?.key !== key) {
+        room.deadline = { key, playerId: null, endsAt: now() + ms }
+      }
+      return
+    }
+    const actorId = game.players[game.actorIndex]?.id
+    if (!actorId || game.phase === 'round-over' || game.phase === 'game-over') {
+      room.deadline = null
+      return
+    }
+    const key = `turn:${game.round}:${actorId}`
+    // A chave igual não basta: se o registro aponta para outro jogador (só
+    // acontece corrompido), reconstrói com janela nova — recuperação segura.
+    if (room.deadline?.key !== key || room.deadline?.playerId !== actorId) {
+      room.deadline = { key, playerId: actorId, endsAt: now() + ms }
+    }
   }
 
   /**
@@ -196,6 +280,13 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
       : scoreLimitDefault
   }
 
+  /** Inteiro a partir de zero vale (0 é sem limite); o resto cai no padrão. */
+  function clampTurnSeconds(value: number | undefined): number {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0
+      ? value
+      : turnSecondsDefault
+  }
+
   /**
    * Primeiro id p1..p6 livre. Recalcular pela posição da fila trocaria o id de
    * quem já está sentado; procurar um id livre mantém os lugares estáveis
@@ -240,8 +331,10 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
       code: generateCode(),
       hostId: seat.playerId,
       scoreLimit: clampScoreLimit(message.scoreLimit),
+      turnSeconds: clampTurnSeconds(message.turnSeconds),
       seats: [seat],
       game: null,
+      deadline: null,
       lastConnectedAt: now(),
       emptySince: null,
     }
@@ -398,6 +491,8 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
       },
       rng,
     )
+    // A olhada inicial já corre contra o relógio: ninguém segura o começo.
+    refreshDeadline(room)
     broadcastSync(room)
   }
 
@@ -425,6 +520,8 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
       sendError(conn, 'game-error')
       return
     }
+    // O prazo segue o estado novo: mudou a vez, reancora antes do sync.
+    refreshDeadline(room)
     broadcastSync(room)
   }
 
@@ -507,10 +604,51 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
     }
   }
 
+  /**
+   * O relógio da partida: pula quem deixou o prazo vencer. Quem agenda é o
+   * processo (main.ts), nunca este módulo — mesmo contrato do sweep. O store é
+   * single-threaded, então aqui nunca há corrida com uma ação a caminho: ou a
+   * ação chegou primeiro (e o prazo já foi reancorado), ou o pulo sai primeiro.
+   */
+  function checkDeadlines(): void {
+    const instant = now()
+    for (const room of [...rooms.values()]) {
+      const game = room.game
+      if (!game || room.turnSeconds === 0) continue
+      if (!room.deadline || room.deadline.endsAt > instant) continue
+      try {
+        if (room.deadline.playerId === null) {
+          // Olhada inicial: o prazo é comum, vários pendentes podem vencer no
+          // mesmo tique. Pula um a um até não sobrar pendente ou sair do setup.
+          let current = game
+          while (current.phase === 'setup') {
+            const index = current.setupDone.findIndex((done) => !done)
+            if (index === -1) break
+            current = forfeitTurn(current, current.players[index].id)
+          }
+          room.game = current
+        } else {
+          // Nos turnos, pulo só quem o prazo nomeia e que ainda esteja na vez:
+          // se a sala mudou entre um tique e outro, reancora sem pular ninguém.
+          const actor = game.players[game.actorIndex]
+          if (room.deadline.playerId === actor?.id) {
+            room.game = forfeitTurn(game, room.deadline.playerId)
+          }
+        }
+      } catch {
+        // Nada aqui deve lançar; se lançar, o reancora abaixo devolve a sala
+        // a um prazo consistente e o laço segue para as outras salas.
+      }
+      refreshDeadline(room)
+      broadcastSync(room)
+    }
+  }
+
   return {
     handleMessage,
     handleDisconnect,
     sweep,
+    checkDeadlines,
     getRoom: (code: string) => rooms.get(code.trim().toUpperCase()),
     rooms: () => [...rooms.values()],
   }

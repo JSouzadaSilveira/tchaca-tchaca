@@ -1,6 +1,7 @@
 // A mesa como a vê o jogador que está com o aparelho. Só existe em turno: a
 // olhada inicial tem tela própria.
 import { useState } from 'react'
+import type { Action } from '../../engine'
 import { TEXT } from '../../i18n/pt-BR'
 import { ActionBar, type PendingChoice } from '../components/ActionBar'
 import { EventLog } from '../components/EventLog'
@@ -15,7 +16,7 @@ import { useGame } from '../game-context'
 // Quem monta esta tela (HotSeatShell) usa a fase como chave, então o componente
 // é remontado a cada mudança de fase e as escolhas abaixo começam do zero.
 export function TableScreen() {
-  const { view, table, send, busy } = useGame()
+  const { view, table, send, busy, turnDeadline } = useGame()
   const [pending, setPending] = useState<PendingChoice>('none')
   const [confirmingCall, setConfirmingCall] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
@@ -23,6 +24,9 @@ export function TableScreen() {
   if (!view) return null
 
   const { me, phase } = view
+  // A mão só responde se a jogada correspondente está na lista do legal:
+  // online, quem espera vê a própria mão, mas tocá-la não manda jogada.
+  const can = (type: Action['type']) => view.legal.some((action) => action.type === type)
 
   const handMode: SelectionMode =
     phase === 'decide' || (phase === 'turn' && pending === 'take')
@@ -34,9 +38,10 @@ export function TableScreen() {
   const selectSlot = (slot: number) => {
     // Online a jogada anterior pode ainda estar a caminho: não acumula outra.
     if (busy) return
-    if (phase === 'decide') send({ type: 'keep-flipped', playerId: me.id, slot })
-    else if (phase === 'turn' && pending === 'peek') send({ type: 'peek', playerId: me.id, slot })
-    else if (phase === 'turn' && pending === 'take') {
+    if (phase === 'decide' && can('keep-flipped')) send({ type: 'keep-flipped', playerId: me.id, slot })
+    else if (phase === 'turn' && pending === 'peek' && can('peek')) {
+      send({ type: 'peek', playerId: me.id, slot })
+    } else if (phase === 'turn' && pending === 'take' && can('take-discard')) {
       send({ type: 'take-discard', playerId: me.id, slot })
     }
   }
@@ -83,6 +88,7 @@ export function TableScreen() {
               onConfirmingCall={setConfirmingCall}
               send={send}
               busy={busy}
+              turnDeadline={turnDeadline}
             />
           </div>
 

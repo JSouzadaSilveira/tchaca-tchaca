@@ -2,6 +2,7 @@
 // a visão filtrada do jogador com o aparelho e a parte pública da mesa.
 import { createContext, useContext } from 'react'
 import type { Action, PlayerView, PublicView } from '../engine'
+import type { TurnDeadline } from '../protocol/messages'
 
 export interface GameApi {
   /** A mesa como vê o jogador que está com o aparelho. É null quando ninguém pode ver cartas. */
@@ -16,6 +17,12 @@ export interface GameApi {
    * No modo "mesmo aparelho" nem existe: o motor responde na hora.
    */
   busy?: boolean
+  /**
+   * Prazo do turno, só online (o mesmo aparelho não tem relógio): o do jogador
+   * da vez para todos, ou o próprio na olhada inicial. Null fora das fases
+   * com vez e em salas sem limite.
+   */
+  turnDeadline?: TurnDeadline | null
   /** Confirma que o aparelho está com `playerId`, que passa a ver as próprias cartas. */
   takeDevice: (playerId: string) => void
   /** Abre o resultado da rodada, que todos podem ver. */

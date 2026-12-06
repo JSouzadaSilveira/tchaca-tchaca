@@ -1,24 +1,25 @@
-// Tela da olhada inicial no modo online. A mecânica é a do mesmo aparelho
-// (ver 2 das próprias cartas), mas o avanço é sequenciado pelo servidor: aqui
-// não existe aparelho para passar, o botão só conclui a própria olhada.
+// Tela da olhada inicial no modo online. Todos olham ao mesmo tempo: cada um
+// vê 2 das próprias cartas e conclui a própria olhada; a rodada começa quando
+// o último conclui.
 import { useState } from 'react'
 import { TEXT } from '../../i18n/pt-BR'
 import { CardFace } from '../components/Card'
+import { Countdown } from '../components/Countdown'
 import { GameHeader } from '../components/GameHeader'
 import { Hand } from '../components/Hand'
 import { RulesModal } from '../components/RulesModal'
 import { useGame } from '../game-context'
 
 export function LookScreenOnline() {
-  const { view, table, send } = useGame()
+  const { view, table, send, turnDeadline } = useGame()
   const [rulesOpen, setRulesOpen] = useState(false)
 
   if (!view || !table.look) return null
 
-  const { me, setupPeeksLeft } = view
+  const { me } = view
+  const setupPeeksLeft = me.setupPeeksLeft
   const done = setupPeeksLeft === 0
   // O servidor é quem sabe: o botão só existe quando o `setup-done` é legal.
-  // (Quem olha por último dispensa o botão: a vez dele começa sozinha.)
   const canFinish = view.legal.some((action) => action.type === 'setup-done')
   const prompt = done
     ? TEXT.look.done
@@ -34,8 +35,13 @@ export function LookScreenOnline() {
         <h2 className="text-2xl font-extrabold">{TEXT.look.title}</h2>
         <p className="text-sm text-cream-muted">{TEXT.look.intro}</p>
         <p className="text-sm font-semibold">
-          {TEXT.pass.lookProgress(table.look.lookedIds.length, table.players.length)}
+          {TEXT.pass.lookProgress(
+            table.players.length - table.look.pendingIds.length,
+            table.players.length,
+          )}
         </p>
+        {/* A própria olhada também corre contra o relógio da sala. */}
+        <Countdown deadline={turnDeadline ?? null} />
       </section>
 
       {/* A carta virada no início é pública: pode pesar na escolha do que ver. */}
@@ -68,7 +74,7 @@ export function LookScreenOnline() {
           className="btn btn-primary"
           onClick={() => send({ type: 'setup-done', playerId: me.id })}
         >
-          {TEXT.online.look.done}
+          {TEXT.look.finish}
         </button>
       )}
 

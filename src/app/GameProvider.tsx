@@ -1,8 +1,9 @@
 // Guarda o estado do jogo e decide quem pode ver cartas.
 //
-// No modo "mesmo aparelho" só o jogador da vez pode olhar a própria mão. Quem
-// está com o aparelho é guardado em `holderId`; a tela de passar o aparelho
-// aparece sempre que quem está com o aparelho não é quem pode agir.
+// No modo "mesmo aparelho" as cartas só aparecem para quem está com o
+// aparelho: na olhada inicial, quem ainda tem olhada pendente; nos turnos, o
+// jogador da vez. Quem está com o aparelho é guardado em `holderId`; a tela de
+// passar o aparelho aparece sempre que quem está com ele não pode agir.
 import { useCallback, useMemo, useReducer, useState, type ReactNode } from 'react'
 import { applyAction, publicView, viewFor, type Action, type GameState } from '../engine'
 import { GameContext, type GameApi } from './game-context'
@@ -26,7 +27,14 @@ export function GameProvider({ initialState, children }: GameProviderProps) {
   // Em fase pública (fim de rodada ou de jogo) não há jogador da vez.
   const actorId = table.actorId
   const resultOpen = actorId === null && revealedRound === state.round
-  const canPlay = actorId !== null && holderId === actorId
+  // Na olhada inicial todos olham ao mesmo tempo: no mesmo aparelho, a visão
+  // é de quem está com ele e ainda tem olhada pendente. Depois, é da vez.
+  const holderIndex =
+    holderId === null ? -1 : state.players.findIndex((player) => player.id === holderId)
+  const canPlay =
+    state.phase === 'setup'
+      ? holderIndex !== -1 && !state.setupDone[holderIndex]
+      : actorId !== null && holderId === actorId
   const view = useMemo(
     () => (canPlay && holderId ? viewFor(state, holderId) : null),
     [state, canPlay, holderId],

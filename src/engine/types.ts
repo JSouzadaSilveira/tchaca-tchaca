@@ -26,7 +26,7 @@ export interface Card {
 
 /** Cartas por jogador em cada rodada. */
 export const HAND_SIZE = 4
-export const MIN_PLAYERS = 4
+export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 6
 /** Quantas cartas cada jogador olha no início da rodada. */
 export const START_PEEKS = 2
@@ -93,6 +93,7 @@ export type PublicEvent =
   | { type: 'discard-start'; card: Card }
   | { type: 'setup-peek'; playerId: string; slot: number }
   | { type: 'setup-done'; playerId: string }
+  | { type: 'look-forfeit'; playerId: string }
   | { type: 'flip'; playerId: string; card: Card }
   | { type: 'keep-flipped'; playerId: string; slot: number; discarded: Card }
   | { type: 'discard-flipped'; playerId: string; card: Card }
@@ -107,6 +108,7 @@ export type PublicEvent =
       discarded: Card
     }
   | { type: 'tchaca'; playerId: string }
+  | { type: 'turn-forfeit'; playerId: string; discarded?: Card }
   | { type: 'reshuffle'; drawCount: number }
 
 /**
@@ -137,17 +139,14 @@ export interface GameState {
   /** Número da rodada, começando em 1. */
   round: number
   phase: Phase
-  /** Índice, em `players`, de quem está com a vez: na olhada inicial, quem está olhando; depois, o jogador da vez. */
+  /**
+   * Índice, em `players`, de quem está com a vez. Na olhada inicial não há
+   * vez: aqui fica quem vai abrir a rodada, e a fase `setup` termina quando
+   * todos terminam de olhar.
+   */
   actorIndex: number
   /** Índice de quem começa a rodada atual; a próxima rodada começa no jogador seguinte. */
   firstPlayerIndex: number
-  /**
-   * Ordem da olhada inicial, do primeiro a olhar até o último. Quem começa a
-   * rodada olha por último, para jogar logo depois de ver as cartas.
-   */
-  lookOrder: number[]
-  /** Posição, em `lookOrder`, de quem está olhando ou de quem acabou de olhar. */
-  lookPosition: number
   /** Monte de compra. O topo é o último elemento. */
   drawPile: Card[]
   /** Descarte. O topo é o último elemento. */
@@ -155,8 +154,10 @@ export interface GameState {
   /** Carta virada da ação 1, enquanto o jogador decide se troca ou descarta. */
   flipped: Card | null
   tchaca: TchacaState | null
-  /** Olhadas que ainda faltam para quem está olhando na olhada inicial. */
-  setupPeeksLeft: number
+  /** Olhadas que ainda faltam para cada um na olhada inicial, por índice de jogador. */
+  setupPeeksLeft: number[]
+  /** True para quem já concluiu a própria olhada inicial, por índice de jogador. */
+  setupDone: boolean[]
   /** Histórico das jogadas públicas mais recentes. */
   log: PublicEvent[]
   /** Resultado da rodada, com todas as mãos reveladas. Só existe do fim da rodada em diante. */

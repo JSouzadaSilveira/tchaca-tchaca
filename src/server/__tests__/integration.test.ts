@@ -1,7 +1,6 @@
 // Integração com soquetes reais: startServer numa porta efêmera, quatro
 // clientes do pacote ws, create + join + start + uma jogada, e o sync chegando
-// em todos. São quatro clientes porque o motor exige MIN_PLAYERS = 4 para
-// abrir partida — dois não passam do lobby.
+// em todos — uma mesa cheia de verdade, com o relógio da partida já correndo.
 import { describe, expect, it } from 'vitest'
 import { WebSocket } from 'ws'
 import type { ClientMessage, ServerMessage } from '../../protocol/messages'
@@ -111,22 +110,22 @@ describe('integração com soquetes reais', () => {
         expect(sync.game.table.phase).toBe('setup')
       }
 
-      // Quem a olhada inicial nomeia manda a primeira jogada da partida real.
+      // Na olhada inicial todos estão pendentes ao mesmo tempo; qualquer um
+      // manda a primeira jogada da partida real.
       const first = started[0]
       if (first.type !== 'sync' || !first.game) throw new Error('sem partida no host')
-      const lookerId = first.game.table.look?.currentId
-      expect(lookerId).toBeTruthy()
-      const lookerIndex = started.findIndex(
-        (sync) => sync.type === 'sync' && sync.game?.view.me.id === lookerId,
-      )
-      expect(lookerIndex).toBeGreaterThanOrEqual(0)
+      expect(first.game.table.look?.pendingIds).toHaveLength(4)
       // O playerId vindo do cliente é ignorado: o servidor usa o do lugar.
-      clients[lookerIndex].send({ type: 'action', action: { type: 'setup-peek', playerId: 'falso', slot: 0 } })
+      clients[0].send({ type: 'action', action: { type: 'setup-peek', playerId: 'falso', slot: 0 } })
 
       const afterPeek = await Promise.all(clients.map((client) => client.next()))
-      for (const sync of afterPeek) {
+      for (let index = 0; index < clients.length; index++) {
+        const sync = afterPeek[index]
         if (sync.type !== 'sync' || !sync.game) throw new Error('sync sem partida')
-        expect(sync.game.table.setupPeeksLeft).toBe(1)
+        // A olhada é privada: o contador cai só na visão de quem a fez.
+        expect(sync.game.view.me.setupPeeksLeft).toBe(index === 0 ? 1 : 2)
+        // E o prazo da própria olhada chegou no fio.
+        expect(sync.game.turnDeadline?.playerId).toBe(sync.game.view.me.id)
       }
 
       await Promise.all(clients.map((client) => client.close()))

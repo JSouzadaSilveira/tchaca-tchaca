@@ -66,12 +66,22 @@ export function player(id: string, name: string, connected = true): RoomPlayerVi
 }
 
 export function roomOf(code: string, players: RoomPlayerView[]): RoomView {
-  return { code, hostId: players[0]?.id ?? '', players }
+  return { code, hostId: players[0]?.id ?? '', turnSeconds: 30, players }
 }
 
 /** O par público/privado que o servidor manda para `playerId` numa partida real. */
-export function gameSyncFor(state: GameState, playerId: string): GameSync {
-  return { table: publicView(state), view: viewFor(state, playerId) }
+export function gameSyncFor(
+  state: GameState,
+  playerId: string,
+  turnDeadline: GameSync['turnDeadline'] = null,
+): GameSync {
+  return { table: publicView(state), view: viewFor(state, playerId), turnDeadline }
+}
+
+/** Um prazo de turno do jeito que o servidor manda, para facilitar nos testes. */
+export function deadlineFor(playerId: string, secondsLeft = 30): NonNullable<GameSync['turnDeadline']> {
+  const serverNow = 1_000_000
+  return { playerId, endsAt: serverNow + secondsLeft * 1000, serverNow }
 }
 
 interface RenderOnlineOptions {

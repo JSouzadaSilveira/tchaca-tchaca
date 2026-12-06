@@ -72,7 +72,8 @@ export function isClientMessage(value: unknown): value is ClientMessage {
     case 'create':
       return (
         isString(value.name) &&
-        (value.scoreLimit === undefined || typeof value.scoreLimit === 'number')
+        (value.scoreLimit === undefined || typeof value.scoreLimit === 'number') &&
+        (value.turnSeconds === undefined || typeof value.turnSeconds === 'number')
       )
     case 'join':
       return isString(value.code) && isString(value.name)

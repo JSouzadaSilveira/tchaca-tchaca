@@ -29,6 +29,10 @@ export function RoomScreen() {
           {TEXT.online.room.code}
         </span>
         <span className="text-5xl font-black tracking-[0.3em] text-gold">{room.code}</span>
+        {/* A regra da casa, visível antes de começar. */}
+        <span className="mt-1 text-xs text-cream-muted">
+          {TEXT.online.room.turnTime(room.turnSeconds)}
+        </span>
       </section>
 
       <section className="panel flex flex-col gap-2" aria-label={TEXT.online.room.players(room.players.length)}>

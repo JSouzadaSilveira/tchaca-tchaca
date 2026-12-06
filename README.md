@@ -1,6 +1,6 @@
 # Tchaca Tchaca
 
-Jogo de baralho para 4 a 6 pessoas, no mesmo aparelho ou online. O objetivo é terminar com a menor soma de pontos.
+Jogo de baralho para 2 a 6 pessoas, no mesmo aparelho ou online. O objetivo é terminar com a menor soma de pontos.
 
 Este projeto cobre as Fases 1 e 2 do plano (`docs/plano.md`): o motor de regras em TypeScript puro, com testes automatizados, e o protótipo no mesmo aparelho que serve para validar as regras em partidas reais. A Fase 4, o modo online com servidor autoritativo, está em implementação.
 
@@ -28,9 +28,9 @@ Abra o endereço que aparece no terminal (por padrão, `http://localhost:5173`).
 
 ## Como jogar
 
-1. Escolha o número de jogadores (4 a 6), os nomes e a pontuação-limite.
-2. Antes da primeira ação vem a olhada inicial, que não é um turno: com o aparelho na mão, cada jogador vê 2 das próprias cartas e passa adiante. Quem começa a rodada olha por último e joga em seguida.
-3. Passe o aparelho de mão em mão. Cada jogador só vê as próprias cartas depois de tocar em "Sou {nome}".
+1. Escolha o número de jogadores (2 a 6), os nomes e a pontuação-limite.
+2. Antes da primeira ação vem a olhada inicial, que não é um turno: no motor, todos olham ao mesmo tempo. No mesmo aparelho isso vira fila — com o aparelho na mão, cada jogador vê 2 das próprias cartas, conclui e passa para o próximo pendente.
+3. Passe o aparelho de mão em mão. Cada jogador só vê as próprias cartas depois de tocar em "Sou {nome}". Quando o último conclui, a rodada começa com o jogador sorteado.
 4. No turno, escolha uma ação: virar a carta do monte, espiar uma carta ou pegar do descarte.
 5. Depois de agir, passe a vez ou peça tchaca-tchaca.
 
@@ -40,7 +40,7 @@ A tela "Como jogar", dentro do jogo, explica as regras completas.
 
 - Dois baralhos (104 cartas). Ás vale 1, os números valem o valor da carta, Valete e Dama valem 10 e Rei vale 0.
 - Uma carta do monte é virada para começar o descarte. O primeiro jogador já pode pegá-la no primeiro turno.
-- Cada jogador recebe 4 cartas e olha 2 delas no início da rodada. A olhada não é um turno: todos olham antes da primeira ação, e quem começa a rodada olha por último e já joga.
+- Cada jogador recebe 4 cartas e olha 2 delas no início da rodada. A olhada não é um turno e todos olham ao mesmo tempo (no mesmo aparelho, um de cada vez, passando o aparelho). A rodada começa quando todos concluem, com o jogador sorteado.
 - **Virar do monte:** a carta aparece para todos. Quem virou troca por uma carta da mão ou a descarta.
 - **Espiar:** o jogador compra uma carta e a descarta direto, e olha uma carta própria que estava virada para baixo.
 - **Pegar do descarte:** a carta do topo vai para a mão no lugar de uma carta, que vai para o descarte.
@@ -56,7 +56,9 @@ Pontos que o plano não define e foram assumidos. Ajuste se não for assim:
 
 O modo online assumiu decisões próprias:
 
-- Não há timer de turno: quem desconecta e não volta segura a rodada até reconectar.
+- **Tempo por turno**: o anfitrião escolhe na criação da sala — 15/30/60 segundos, outro valor ou sem limite (padrão: 30). O prazo vale para cada turno de jogo (do início até passar a vez) e para concluir a própria olhada inicial.
+- **Tempo esgotado, a vez é pulada**: quem demora perde o turno sem virar carta. Se já havia virado (fase de decisão), a carta virada é descartada e a vez passa. Na olhada, quem é pulado mantém as cartas viradas para baixo. Um pulo nunca pede tchaca-tchaca, e a volta final pode ser fechada por pulos. Quem desconecta também tem os turnos pulados no prazo — reconectar mostra os pulos no histórico.
+- Fora da vez, o jogador continua vendo a mesa e a própria mão, com um aviso de quem está na vez e o cronômetro; os controles só ficam ativos para quem está na vez.
 - Depois de uma rodada, qualquer jogador conectado pode pedir a próxima.
 - No fim do jogo, o anfitrião pode começar outra partida com os mesmos jogadores.
 - As salas vivem na memória do processo: reiniciar o servidor encerra as partidas em andamento.

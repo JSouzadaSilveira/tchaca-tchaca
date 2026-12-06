@@ -16,15 +16,12 @@ export function PassDeviceScreen() {
 
   let title: string
   let hint: string
-  if (actorName) {
+  if (look) {
+    title = TEXT.pass.lookTitle
+    hint = TEXT.pass.lookWho
+  } else if (actorName) {
     title = TEXT.pass.handOver(actorName)
-    if (look) {
-      // O último da ordem é quem começa a rodada: depois de olhar, já joga.
-      hint =
-        look.nextId === null ? TEXT.pass.lookThenPlay(actorName) : TEXT.pass.lookHint(actorName)
-    } else {
-      hint = TEXT.pass.turnHint(actorName)
-    }
+    hint = TEXT.pass.turnHint(actorName)
   } else if (table.phase === 'game-over') {
     title = TEXT.pass.gameOver
     hint = TEXT.pass.gameOverHint
@@ -40,7 +37,11 @@ export function PassDeviceScreen() {
           {TEXT.pass.lookTitle}
           <span className="font-semibold text-cream-muted normal-case">
             {' '}
-            · {TEXT.pass.lookProgress(look.lookedIds.length, table.players.length)}
+            ·{' '}
+            {TEXT.pass.lookProgress(
+              table.players.length - look.pendingIds.length,
+              table.players.length,
+            )}
           </span>
         </p>
       )}
@@ -51,13 +52,33 @@ export function PassDeviceScreen() {
         <p className="rounded-xl bg-danger/20 px-4 py-2 font-semibold">{TEXT.pass.finalLap(callerName)}</p>
       )}
 
-      <button
-        type="button"
-        className="btn btn-primary px-8 text-xl"
-        onClick={() => (actorName && table.actorId ? takeDevice(table.actorId) : revealResult())}
-      >
-        {actorName ? TEXT.pass.confirm(actorName) : TEXT.pass.reveal}
-      </button>
+      {/* Na olhada inicial todos olham ao mesmo tempo: qualquer um que ainda
+          não concluiu pode pegar o aparelho e ver as próprias cartas. */}
+      {look ? (
+        <div className="flex w-full flex-col items-center gap-2">
+          {look.pendingIds.map((pendingId) => {
+            const name = playerName(table.players, pendingId)
+            return (
+              <button
+                key={pendingId}
+                type="button"
+                className="btn btn-primary w-full max-w-60 text-lg"
+                onClick={() => takeDevice(pendingId)}
+              >
+                {TEXT.pass.confirm(name)}
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="btn btn-primary px-8 text-xl"
+          onClick={() => (actorName && table.actorId ? takeDevice(table.actorId) : revealResult())}
+        >
+          {actorName ? TEXT.pass.confirm(actorName) : TEXT.pass.reveal}
+        </button>
+      )}
 
       <section className="panel w-full text-left" aria-label={TEXT.pass.recent}>
         <h2 className="mb-2 text-sm font-semibold tracking-wide text-cream-muted uppercase">

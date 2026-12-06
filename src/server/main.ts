@@ -17,6 +17,12 @@ const SERVER_FULL_CODE = 1013
 const HEARTBEAT_MS = 30_000
 /** Um frame WebSocket vazio cabe de sobra neste jogo; mais que isso é abuso. */
 const MAX_PAYLOAD_BYTES = 4 * 1024
+/**
+ * Relógio da partida (pulos por prazo expirado e GC de salas). 1 s de
+ * granularidade: um pulo pode atrasar até um segundo além do prazo, o que não
+ * se nota num turno de dezenas de segundos.
+ */
+const TICK_MS = 1_000
 
 export interface RunningServer {
   /** Porta real, útil quando o teste pede `port: 0`. */
@@ -82,6 +88,15 @@ export async function startServer(options: { port?: number } = {}): Promise<Runn
   }, HEARTBEAT_MS)
   heartbeat.unref()
 
+  // O mesmo interval cuida do GC de salas (sweep) e do relógio de turno
+  // (checkDeadlines) — o store nunca agenda a si mesmo, quem agenda é o
+  // processo. Aqui finalmente o sweep passa a rodar fora dos testes.
+  const ticker = setInterval(() => {
+    store.sweep()
+    store.checkDeadlines()
+  }, TICK_MS)
+  ticker.unref()
+
   const envPort = Number(process.env.PORT)
   const port = options.port ?? (Number.isInteger(envPort) && envPort > 0 ? envPort : 8787)
   await new Promise<void>((resolve, reject) => {
@@ -93,6 +108,7 @@ export async function startServer(options: { port?: number } = {}): Promise<Runn
     port: (http.address() as AddressInfo).port,
     close() {
       clearInterval(heartbeat)
+      clearInterval(ticker)
       // O wss com servidor HTTP externo não encerra os clientes no close():
       // só espera eles caírem sozinhos, e o callback nunca viria. Desligamento
       // é corte de linha na hora, sem aperto de mão de fechamento.

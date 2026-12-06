@@ -202,31 +202,32 @@ describe('olhada inicial', () => {
   /** Cartas destacadas no placar: durante a olhada ninguém pode estar. */
   const highlighted = () => document.querySelectorAll('ol[aria-label="Placar"] > li.bg-gold')
 
-  it('não é turno: cada um vê 2 cartas, ninguém é "da vez" e o primeiro jogador joga em seguida', async () => {
+  it('não é turno: no motor todos olham ao mesmo tempo e no aparelho viram fila; ao concluir, o primeiro jogador abre os turnos', async () => {
     const state = newGame(4)
     const first = state.players[state.firstPlayerIndex]
-    const order = state.lookOrder.map((index) => state.players[index])
     const starter = state.discardPile[0]
     const { user } = renderShell(state)
 
-    for (const [position, looker] of order.entries()) {
-      const isLast = position === order.length - 1
+    // O primeiro da fila é quem abre a rodada por último: assim, quando ele
+    // conclui, a rodada começa direto na vez dele.
+    const fila = state.players.filter((player) => player.id !== first.id)
+    fila.push(first)
 
-      // Tela de passar o aparelho: diz quem pega, sem mostrar carta nem destacar alguém.
+    for (const [position, looker] of fila.entries()) {
+      // Tela de passar o aparelho: cada pendente tem o próprio botão "Sou X",
+      // porque no motor qualquer pendente pode olhar em qualquer ordem.
+      expect(screen.getByRole('heading', { name: TEXT.pass.lookTitle })).toBeInTheDocument()
+      expect(screen.getByText(TEXT.pass.lookWho)).toBeInTheDocument()
       expect(
-        screen.getByRole('heading', { name: `Passe o aparelho para ${looker.name}` }),
-      ).toBeInTheDocument()
-      expect(screen.getByText(TEXT.pass.lookTitle)).toBeInTheDocument()
-      expect(
-        screen.getByText(new RegExp(`Já viram as cartas: ${position} de ${order.length}`)),
+        screen.getByText(new RegExp(`Já viram as cartas: ${position} de ${fila.length}`)),
       ).toBeInTheDocument()
       expect(facesOnScreen()).toHaveLength(0)
       expect(highlighted()).toHaveLength(0)
 
       await user.click(screen.getByRole('button', { name: `Sou ${looker.name}` }))
 
-      // Tela de olhada: não há ação de turno e as quatro cartas estão viradas para
-      // baixo. A única carta aberta é a que foi virada no início, que é pública.
+      // Tela de olhada: não há ação de turno e as quatro cartas estão viradas
+      // para baixo. A única carta aberta é a que foi virada no início, pública.
       expect(screen.getByRole('heading', { name: TEXT.look.title })).toBeInTheDocument()
       expect(screen.getByText(TEXT.look.pickTwo)).toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: TEXT.table.yourTurn })).toBeNull()
@@ -249,21 +250,13 @@ describe('olhada inicial', () => {
         [looker.hand[0].card.id, looker.hand[3].card.id].sort(),
       )
 
-      if (!isLast) {
-        // Quem não é o último entrega o aparelho ao próximo da ordem.
-        expect(screen.getByText(TEXT.look.done)).toBeInTheDocument()
-        await user.click(
-          screen.getByRole('button', { name: TEXT.look.passTo(order[position + 1].name) }),
-        )
-      }
+      // Conclui a própria olhada; quem ainda falta volta à fila do aparelho.
+      await user.click(screen.getByRole('button', { name: TEXT.look.finish }))
     }
 
-    // O último da ordem é quem começa a rodada: terminou de olhar e já está na
-    // vez dele, sem botão para terminar nem para passar o aparelho.
-    expect(order[order.length - 1]).toBe(first)
+    // O último a concluir é quem começa a rodada: acabou de olhar e já está na vez.
     expect(screen.getByRole('heading', { name: TEXT.table.yourTurn })).toBeInTheDocument()
-    expect(screen.queryByText(TEXT.look.done)).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Passar o aparelho para/ })).toBeNull()
+    expect(screen.queryByText(TEXT.look.finish)).toBeNull()
     expectCardVisible(first.hand[0].card)
     expectCardVisible(first.hand[3].card)
     expect(handFaceIds()).toHaveLength(2)

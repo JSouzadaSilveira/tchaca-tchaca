@@ -31,6 +31,7 @@ export type RuleErrorCode =
   | 'card-already-known'
   | 'no-peeks-left'
   | 'peeks-pending'
+  | 'setup-already-done'
   | 'empty-discard'
   | 'tchaca-already-called'
   | 'deck-exhausted'
@@ -94,14 +95,6 @@ function deal(players: PlayerState[], rng: Rng): Card[] {
   return deck
 }
 
-/** Ordem da olhada inicial: começa no jogador seguinte ao primeiro e termina nele. */
-function lookOrderFrom(firstPlayerIndex: number, playerCount: number): number[] {
-  return Array.from(
-    { length: playerCount },
-    (_, offset) => (firstPlayerIndex + 1 + offset) % playerCount,
-  )
-}
-
 /**
  * Prepara a rodada que começa com o jogador de índice `firstPlayerIndex`. O
  * monte já foi embaralhado e distribuído: aqui uma carta dele é virada para
@@ -110,10 +103,9 @@ function lookOrderFrom(firstPlayerIndex: number, playerCount: number): number[] 
 function startRound(state: GameState, firstPlayerIndex: number): void {
   state.phase = 'setup'
   state.firstPlayerIndex = firstPlayerIndex
-  state.lookOrder = lookOrderFrom(firstPlayerIndex, state.players.length)
-  state.lookPosition = 0
-  state.actorIndex = state.lookOrder[0]
-  state.setupPeeksLeft = START_PEEKS
+  state.actorIndex = firstPlayerIndex
+  state.setupPeeksLeft = state.players.map(() => START_PEEKS)
+  state.setupDone = state.players.map(() => false)
 
   // O descarte começa com uma carta virada do monte, pública. Assim o primeiro
   // jogador, logo no primeiro turno, também pode pegá-la em vez de virar outra.
@@ -123,11 +115,6 @@ function startRound(state: GameState, firstPlayerIndex: number): void {
   }
   state.discardPile = [starter]
   state.log.push({ type: 'discard-start', card: starter })
-}
-
-/** True quando quem está olhando é o último da ordem, que é quem começa a rodada. */
-function isLastLooker(state: GameState): boolean {
-  return state.lookPosition >= state.lookOrder.length - 1
 }
 
 /** Começa os turnos da rodada com o primeiro jogador. */
@@ -151,15 +138,14 @@ export function createGame(config: GameConfig, rng: Rng = Math.random): GameStat
     scoreLimit: config.scoreLimit,
     round: 1,
     phase: 'setup',
-    actorIndex: 0,
+    actorIndex: firstPlayerIndex,
     firstPlayerIndex,
-    lookOrder: [],
-    lookPosition: 0,
     drawPile,
     discardPile: [],
     flipped: null,
     tchaca: null,
-    setupPeeksLeft: START_PEEKS,
+    setupPeeksLeft: [],
+    setupDone: [],
     log: [],
     roundResult: null,
     winnerIds: [],
@@ -177,10 +163,24 @@ function hiddenSlots(player: PlayerState): number[] {
   return slots
 }
 
+/** Jogadas de um jogador na olhada inicial: ver as cartas escondidas e concluir. */
+function setupActions(state: GameState, index: number): Action[] {
+  const who = state.players[index].id
+  if (state.setupDone[index]) return []
+  if (state.setupPeeksLeft[index] > 0) {
+    return hiddenSlots(state.players[index]).map((slot) => ({
+      type: 'setup-peek',
+      playerId: who,
+      slot,
+    }))
+  }
+  return [{ type: 'setup-done', playerId: who }]
+}
+
 /**
  * O que quem está agindo pode fazer agora. A interface usa esta lista para
  * habilitar os controles. Com `playerId`, devolve uma lista vazia para quem
- * não está na vez.
+ * não está na vez — na olhada inicial, todos podem agir ao mesmo tempo.
  */
 export function legalActions(state: GameState, playerId?: string): Action[] {
   if (state.phase === 'game-over') return []
@@ -189,19 +189,23 @@ export function legalActions(state: GameState, playerId?: string): Action[] {
     return known ? [{ type: 'next-round' }] : []
   }
 
+  if (state.phase === 'setup') {
+    // Sem jogador específico, a lista junta as jogadas de todos que ainda
+    // têm olhada pendente, na ordem da mesa.
+    const indexes =
+      playerId === undefined
+        ? state.players.map((_, index) => index)
+        : [state.players.findIndex((player) => player.id === playerId)].filter(
+            (index) => index !== -1,
+          )
+    return indexes.flatMap((index) => setupActions(state, index))
+  }
+
   const actor = state.players[state.actorIndex]
   if (!actor || (playerId !== undefined && playerId !== actor.id)) return []
   const who = actor.id
 
   switch (state.phase) {
-    case 'setup': {
-      if (state.setupPeeksLeft > 0) {
-        return hiddenSlots(actor).map((slot) => ({ type: 'setup-peek', playerId: who, slot }))
-      }
-      // O último a olhar é quem começa a rodada: quando termina de olhar, já é
-      // a vez dele e não há aparelho para passar.
-      return isLastLooker(state) ? [] : [{ type: 'setup-done', playerId: who }]
-    }
     case 'turn': {
       const actions: Action[] = [{ type: 'flip', playerId: who }]
       for (const slot of hiddenSlots(actor)) {
@@ -239,7 +243,16 @@ function draft(state: GameState): GameState {
     })),
     drawPile: [...state.drawPile],
     discardPile: [...state.discardPile],
+    setupPeeksLeft: [...state.setupPeeksLeft],
+    setupDone: [...state.setupDone],
     log: [...state.log],
+  }
+}
+
+/** Guarda no histórico só os eventos públicos mais recentes. */
+function trimLog(state: GameState): void {
+  if (state.log.length > LOG_LIMIT) {
+    state.log.splice(0, state.log.length - LOG_LIMIT)
   }
 }
 
@@ -250,6 +263,15 @@ function requireActor(state: GameState, action: { playerId: string }): number {
   }
   if (index !== state.actorIndex) {
     throw new RuleError('not-your-turn', `Não é a vez de "${action.playerId}".`)
+  }
+  return index
+}
+
+/** Índice de quem age na olhada inicial, que não é turno: qualquer um pode agir. */
+function setupIndexOf(state: GameState, playerId: string): number {
+  const index = state.players.findIndex((player) => player.id === playerId)
+  if (index === -1) {
+    throw new RuleError('unknown-player', `Jogador desconhecido: "${playerId}".`)
   }
   return index
 }
@@ -382,35 +404,36 @@ export function applyAction(state: GameState, action: Action, rng: Rng = Math.ra
   const next = draft(state)
 
   switch (action.type) {
-    // Olhada inicial: cada jogador vê 2 das suas cartas. Não é um turno.
+    // Olhada inicial: todos veem 2 das suas cartas ao mesmo tempo, cada um por
+    // si. Não é um turno e não há ordem.
     case 'setup-peek': {
-      const index = requireActor(next, action)
+      const index = setupIndexOf(next, action.playerId)
       requirePhase(next, 'setup')
-      if (next.setupPeeksLeft <= 0) {
-        throw new RuleError('no-peeks-left', 'As olhadas do início da rodada já acabaram.')
+      if (next.setupDone[index]) {
+        throw new RuleError('setup-already-done', 'A sua olhada do início da rodada já acabou.')
+      }
+      if (next.setupPeeksLeft[index] <= 0) {
+        throw new RuleError('no-peeks-left', 'As suas olhadas do início da rodada já acabaram.')
       }
       requireHiddenSlot(next.players[index], action.slot)
       next.players[index].hand[action.slot].knownByOwner = true
-      next.setupPeeksLeft -= 1
+      next.setupPeeksLeft[index] -= 1
       next.log.push({ type: 'setup-peek', playerId: action.playerId, slot: action.slot })
-      // Quem começa a rodada é o último a olhar: terminou de olhar e já joga.
-      if (next.setupPeeksLeft === 0 && isLastLooker(next)) beginTurns(next)
       break
     }
-    // Depois de olhar, passa o aparelho para o próximo da ordem.
+    // Conclui a própria olhada. Quando o último conclui, a rodada começa.
     case 'setup-done': {
-      requireActor(next, action)
+      const index = setupIndexOf(next, action.playerId)
       requirePhase(next, 'setup')
-      if (next.setupPeeksLeft > 0) {
+      if (next.setupPeeksLeft[index] > 0) {
         throw new RuleError('peeks-pending', 'Ainda faltam olhadas neste início de rodada.')
       }
-      if (isLastLooker(next)) {
-        throw new RuleError('wrong-phase', 'Quem olha por último não precisa passar o aparelho.')
+      if (next.setupDone[index]) {
+        throw new RuleError('setup-already-done', 'A sua olhada do início da rodada já acabou.')
       }
+      next.setupDone[index] = true
       next.log.push({ type: 'setup-done', playerId: action.playerId })
-      next.lookPosition += 1
-      next.actorIndex = next.lookOrder[next.lookPosition]
-      next.setupPeeksLeft = START_PEEKS
+      if (next.setupDone.every(Boolean)) beginTurns(next)
       break
     }
 
@@ -522,8 +545,55 @@ export function applyAction(state: GameState, action: Action, rng: Rng = Math.ra
     }
   }
 
-  if (next.log.length > LOG_LIMIT) {
-    next.log.splice(0, next.log.length - LOG_LIMIT)
+  trimLog(next)
+  return next
+}
+
+/**
+ * Pula a vez de quem deixou o tempo acabar. Operação do servidor, que é quem
+ * tem o relógio na mão: não é uma ação de jogador, por isso não aparece em
+ * `legalActions` — nenhum cliente pode pedir pulo.
+ *
+ * Semântica por fase: na olhada inicial, desiste das olhadas restantes (as
+ * cartas ficam viradas para baixo); no `turn` e no `turn-end`, a vez passa sem
+ * jogada e sem pedir tchaca; no `decide` a carta virada já é pública e precisa
+ * ir para algum lugar, então o pulo a descarta e a vez passa direto.
+ */
+export function forfeitTurn(state: GameState, playerId: string): GameState {
+  const index = state.players.findIndex((player) => player.id === playerId)
+  if (index === -1) {
+    throw new RuleError('unknown-player', `Jogador desconhecido: "${playerId}".`)
   }
+  const next = draft(state)
+
+  if (next.phase === 'setup') {
+    if (next.setupDone[index]) {
+      throw new RuleError('setup-already-done', 'A sua olhada do início da rodada já acabou.')
+    }
+    next.setupPeeksLeft[index] = 0
+    next.setupDone[index] = true
+    next.log.push({ type: 'look-forfeit', playerId })
+    if (next.setupDone.every(Boolean)) beginTurns(next)
+    trimLog(next)
+    return next
+  }
+
+  if (next.phase === 'round-over' || next.phase === 'game-over') {
+    throw new RuleError('wrong-phase', `Não há vez a pular na fase "${next.phase}".`)
+  }
+  if (index !== next.actorIndex) {
+    throw new RuleError('not-your-turn', `Não é a vez de "${playerId}".`)
+  }
+
+  const discarded = next.phase === 'decide' ? requireFlipped(next) : null
+  if (discarded) {
+    next.discardPile.push(discarded)
+    next.flipped = null
+  }
+  next.log.push(
+    discarded ? { type: 'turn-forfeit', playerId, discarded } : { type: 'turn-forfeit', playerId },
+  )
+  passTurn(next)
+  trimLog(next)
   return next
 }

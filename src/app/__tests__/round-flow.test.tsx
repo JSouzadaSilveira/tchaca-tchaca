@@ -33,14 +33,14 @@ describe('fim de rodada', () => {
     expect(screen.getByText(TEXT.summary.zero)).toBeInTheDocument()
     expect(screen.getByText(TEXT.summary.caller('Jogador 1'))).toBeInTheDocument()
 
-    // A próxima rodada começa com Jogador 2, que olha por último: o aparelho
-    // vai primeiro para o jogador seguinte, Jogador 3.
+    // A próxima rodada recomeça a olhada. Quem ficou com o aparelho (Jogador 4,
+    // que passou a vez por último) ainda tem a própria olhada pendente: segue
+    // direto para as cartas dele, sem fila.
     await user.click(screen.getByRole('button', { name: TEXT.summary.next }))
-    expect(
-      screen.getByRole('heading', { name: 'Passe o aparelho para Jogador 3' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText(TEXT.pass.lookHint('Jogador 3'))).toBeInTheDocument()
-    expect(facesOnScreen()).toHaveLength(0)
+    expect(screen.getByRole('heading', { name: TEXT.look.title })).toBeInTheDocument()
+    expect(screen.getByText(TEXT.look.pickTwo)).toBeInTheDocument()
+    // Só a carta virada no início está aberta; a mão segue toda para baixo.
+    expect(facesOnScreen()).toHaveLength(1)
   })
 
   it('o fim de jogo mostra o vencedor e volta ao início', async () => {
@@ -70,11 +70,11 @@ describe('tela de configuração', () => {
     await user.type(screen.getByLabelText('Jogador 2'), 'Bia')
     await user.click(screen.getByRole('button', { name: TEXT.setup.start }))
 
-    // Quem começa é sorteado; ninguém vê carta antes de confirmar.
-    const headings = screen.getAllByRole('heading', {
-      name: /^Passe o aparelho para (Ana|Bia|Jogador [34])$/,
-    })
-    expect(headings).toHaveLength(1)
+    // A rodada abre na olhada inicial: quem começa é sorteado e cada pendente
+    // tem o próprio botão; ninguém vê carta antes de pegar o aparelho.
+    expect(screen.getByRole('heading', { name: TEXT.pass.lookTitle })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sou Ana' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sou Bia' })).toBeInTheDocument()
     expect(facesOnScreen()).toHaveLength(0)
   })
 
@@ -93,7 +93,7 @@ describe('tela de configuração', () => {
     const user = userEvent.setup()
     render(<App />)
 
-    await user.clear(screen.getByLabelText('Jogador 3'))
+    await user.clear(screen.getByLabelText('Jogador 2'))
 
     expect(screen.getByRole('alert')).toHaveTextContent(TEXT.setup.nameBlank)
     expect(screen.getByRole('button', { name: TEXT.setup.start })).toBeDisabled()
@@ -110,10 +110,10 @@ describe('tela de configuração', () => {
     await user.type(screen.getByLabelText(TEXT.setup.customLimit), '30')
     await user.click(screen.getByRole('button', { name: TEXT.setup.start }))
 
-    const headings = screen.getAllByRole('heading', {
-      name: /^Passe o aparelho para Jogador [1-6]$/,
-    })
-    expect(headings).toHaveLength(1)
+    // A fila da olhada espera qualquer um dos seis, um de cada vez.
+    expect(screen.getByRole('heading', { name: TEXT.pass.lookTitle })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sou Jogador 6' })).toBeInTheDocument()
+    expect(facesOnScreen()).toHaveLength(0)
   })
 
   it('recusa pontuação-limite que não é um número inteiro positivo', async () => {

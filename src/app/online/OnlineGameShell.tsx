@@ -30,8 +30,8 @@ export function OnlineGameShell() {
 
   let content: ReactNode
   if (table.phase === 'setup') {
-    const looking = table.look !== null && table.look.currentId === myId
-    content = looking ? <LookScreenOnline /> : <LookWaitingScreen />
+    // Todos olham ao mesmo tempo: quem ainda não concluiu vê a própria mão.
+    content = view.me.setupDone ? <LookWaitingScreen /> : <LookScreenOnline />
   } else if (table.phase === 'round-over') {
     content = resultOpen ? <RoundSummaryScreen /> : <RoundOverScreen onReveal={revealResult} />
   } else if (table.phase === 'game-over') {
@@ -69,8 +69,8 @@ export function OnlineGameShell() {
               {conn === 'offline' ? TEXT.online.status.reconnecting : TEXT.online.status.connecting}
             </p>
           )}
-          {/* Sem timer de turno, quem caiu segura a rodada: o anfitrião pode
-              desistir da sala em vez de esperar para sempre. */}
+          {/* Com relógio, quem caiu tem o turno pulado no prazo; o fecho da
+              sala continua sendo a válvula de escape do anfitrião. */}
           {offNames.length > 0 && isHost && (
             <button type="button" className="btn btn-quiet" onClick={closeRoom}>
               {TEXT.online.room.closeRoom}
@@ -83,19 +83,28 @@ export function OnlineGameShell() {
   )
 }
 
-/** Outro jogador está olhando as cartas: placar e histórico não ficam vazios. */
+/** Eu já concluí; falta gente olhando. Placar e histórico não ficam vazios. */
 function LookWaitingScreen() {
   const { table } = useGame()
-  const looker = table.look ? playerName(table.players, table.look.currentId) : null
+  const pendingNames = (table.look?.pendingIds ?? []).map((pendingId) =>
+    playerName(table.players, pendingId),
+  )
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-5 px-4 py-8 text-center">
-      <h1 className="text-3xl font-extrabold sm:text-4xl">
-        {looker ? TEXT.online.status.looking(looker) : TEXT.look.title}
-      </h1>
+      <h1 className="text-3xl font-extrabold sm:text-4xl">{TEXT.look.title}</h1>
+      <p className="text-lg text-cream-muted">{TEXT.look.waiting}</p>
+      {pendingNames.length > 0 && (
+        <p className="text-lg text-cream-muted">
+          {TEXT.online.status.looking(pendingNames.length, pendingNames.join(', '))}
+        </p>
+      )}
       {table.look && (
         <p className="text-lg text-cream-muted">
-          {TEXT.pass.lookProgress(table.look.lookedIds.length, table.players.length)}
+          {TEXT.pass.lookProgress(
+            table.players.length - table.look.pendingIds.length,
+            table.players.length,
+          )}
         </p>
       )}
       <section className="panel w-full text-left" aria-label={TEXT.pass.recent}>

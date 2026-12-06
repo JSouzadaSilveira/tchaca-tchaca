@@ -15,7 +15,10 @@ describe('lobby online', () => {
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
 
-    expect(sockets[0].sentPayloads()).toEqual([{ type: 'create', name: 'Ana' }])
+    // O padrão de tempo por turno vai junto no create.
+    expect(sockets[0].sentPayloads()).toEqual([
+      { type: 'create', name: 'Ana', turnSeconds: 30 },
+    ])
 
     serverPush(sockets[0], {
       type: 'joined',
@@ -26,6 +29,8 @@ describe('lobby online', () => {
 
     expect(screen.getByText('ABCD')).toBeInTheDocument()
     expect(screen.getByText('Ana')).toBeInTheDocument()
+    // A regra da casa aparece já na sala.
+    expect(screen.getByText(TEXT.online.room.turnTime(30))).toBeInTheDocument()
     // As credenciais do lugar ficam guardadas para a reconexão reentrar sozinha.
     expect(JSON.parse(localStorage.getItem('tchaca-online:v1') ?? 'null')).toEqual({
       code: 'ABCD',
@@ -47,29 +52,19 @@ describe('lobby online', () => {
       room: roomOf('ABCD', [player('p1', 'Ana')]),
     })
 
-    // Dois amigos entraram: ainda faltam lugares.
-    serverPush(sockets[0], {
-      type: 'sync',
-      room: roomOf('ABCD', [player('p1', 'Ana'), player('p2', 'Beto'), player('p3', 'Cida')]),
-      game: null,
-    })
-
+    // Sozinho, não dá: falta um jogador.
     const start = () => screen.getByRole('button', { name: TEXT.online.room.start })
     expect(start()).toBeDisabled()
     expect(screen.getByText(TEXT.online.room.missing(1))).toBeInTheDocument()
 
+    // Um amigo entrou: com 2 já dá para começar.
     serverPush(sockets[0], {
       type: 'sync',
-      room: roomOf('ABCD', [
-        player('p1', 'Ana'),
-        player('p2', 'Beto'),
-        player('p3', 'Cida'),
-        player('p4', 'Duda'),
-      ]),
+      room: roomOf('ABCD', [player('p1', 'Ana'), player('p2', 'Beto')]),
       game: null,
     })
-
     expect(start()).toBeEnabled()
+
     // Quem não é anfitrião não vê o botão, só a espera.
     serverPush(sockets[0], {
       type: 'sync',
@@ -78,6 +73,26 @@ describe('lobby online', () => {
     })
     expect(screen.queryByRole('button', { name: TEXT.online.room.start })).toBeNull()
     expect(screen.getByText(TEXT.online.room.waitingHost)).toBeInTheDocument()
+  })
+
+  it('o tempo por turno escolhido vai no create', async () => {
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+    // Preset de 15 segundos.
+    await user.click(screen.getByRole('button', { name: '15' }))
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+    expect(sockets[0].sentPayloads()).toEqual([
+      { type: 'create', name: 'Ana', turnSeconds: 15 },
+    ])
+
+    // "Sem limite" manda zero.
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.turnUnlimited }))
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+    expect(sockets[0].sentPayloads()).toEqual([
+      { type: 'create', name: 'Ana', turnSeconds: 15 },
+      { type: 'create', name: 'Ana', turnSeconds: 0 },
+    ])
   })
 
   it('entra num código digitado e pede nome e código antes de mandar qualquer coisa', async () => {

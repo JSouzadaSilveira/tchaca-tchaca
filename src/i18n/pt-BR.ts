@@ -96,6 +96,11 @@ export function describeEvents(
         break
       case 'setup-done':
         break
+      case 'look-forfeit':
+        lines.push(
+          `${name} não concluiu a olhada a tempo: as cartas continuam viradas para baixo.`,
+        )
+        break
       case 'flip':
         lines.push(`${name} virou do monte ${cardName(event.card)}.`)
         break
@@ -142,6 +147,13 @@ export function describeEvents(
       case 'tchaca':
         lines.push(`${name} pediu tchaca-tchaca!`)
         break
+      case 'turn-forfeit':
+        lines.push(
+          event.discarded
+            ? `${name} demorou demais: ${cardName(event.discarded)} foi ao descarte e a vez passou.`
+            : `${name} demorou demais e perdeu a vez.`,
+        )
+        break
       case 'reshuffle':
         lines.push('O monte estava vazio: o descarte foi embaralhado e virou o novo monte.')
         break
@@ -153,7 +165,7 @@ export function describeEvents(
 export const TEXT = {
   setup: {
     title: 'Nova partida',
-    intro: 'De 4 a 6 pessoas no mesmo aparelho. Vence quem somar menos pontos.',
+    intro: 'De 2 a 6 pessoas no mesmo aparelho. Vence quem somar menos pontos.',
     playerCount: 'Número de jogadores',
     player: (index: number) => `Jogador ${index}`,
     defaultName: (index: number) => `Jogador ${index}`,
@@ -172,8 +184,7 @@ export const TEXT = {
     handOver: (name: string) => `Passe o aparelho para ${name}`,
     lookTitle: 'Olhada inicial',
     lookHint: (name: string) => `${name}, veja 2 das suas 4 cartas.`,
-    lookThenPlay: (name: string) =>
-      `${name}, veja 2 das suas 4 cartas. Depois, você começa a jogar.`,
+    lookWho: 'Quem está com o aparelho toca no próprio nome para ver as cartas.',
     lookProgress: (done: number, total: number) => `Já viram as cartas: ${done} de ${total}`,
     turnHint: (name: string) => `É a vez de ${name}.`,
     finalLap: (name: string) => `Rodada final: ${name} pediu tchaca-tchaca.`,
@@ -227,19 +238,24 @@ export const TEXT = {
     callNo: 'Melhor não',
     finalLap: (name: string) =>
       `${name} pediu tchaca-tchaca. Depois da última volta, a rodada acaba.`,
+    // Cronômetro do turno (só existe online; no mesmo aparelho não há relógio).
+    timeLeft: (seconds: number) => `Tempo: ${seconds} s`,
   },
   look: {
     title: 'Olhada inicial',
     intro:
-      'Antes de jogar, cada um vê 2 das próprias cartas. Elas continuam visíveis só para o dono.',
+      'Antes de jogar, todos veem 2 das próprias cartas ao mesmo tempo. Elas continuam visíveis só para o dono.',
     discardTitle: 'Descarte',
     discardStart: (card: Card) =>
-      `Carta virada no início: ${cardName(card)}. Ela começa o descarte, e quem começa a rodada já pode pegá-la.`,
+      `Carta virada no início: ${cardName(card)}. Ela começa o descarte, e quem abrir a rodada já pode pegá-la.`,
     pickTwo: 'Toque nas 2 cartas que você quer ver.',
     pickOne: 'Escolha mais uma carta para ver.',
     done: 'Estas são as suas cartas.',
-    lastOne: 'Você é quem começa a rodada: depois de ver as cartas, já é a sua vez.',
-    passTo: (name: string) => `Passar o aparelho para ${name}`,
+    // Os dois modos têm o mesmo botão: no online conclui a própria olhada, no
+    // mesmo aparelho encerra a vez com o aparelho e libera o próximo.
+    finish: 'Concluir olhada',
+    // Online, depois de concluir: a rodada só começa quando todos concluírem.
+    waiting: 'Aguardando quem ainda está olhando…',
   },
   log: {
     title: 'Histórico',
@@ -281,6 +297,11 @@ export const TEXT = {
       name: 'Seu nome',
       nameRequired: 'Digite o seu nome.',
       create: 'Criar sala',
+      turnTime: 'Tempo por turno',
+      turnTimeHint:
+        'Vale para cada turno e para a olhada inicial. Quem demora mais que isso perde a vez, sem virar carta.',
+      turnUnlimited: 'Sem limite',
+      customTurnTime: 'Outro valor',
       hasCode: 'Recebeu um código?',
       code: 'Código da sala',
       codeRequired: 'Digite o código da sala.',
@@ -290,6 +311,8 @@ export const TEXT = {
     room: {
       code: 'Código da sala',
       codeHint: 'Quem entra de outro aparelho digita este código.',
+      turnTime: (seconds: number) =>
+        seconds === 0 ? 'Tempo por turno: sem limite' : `Tempo por turno: ${seconds} s`,
       players: (count: number) => `Jogadores (${count})`,
       host: 'Anfitrião',
       you: 'você',
@@ -306,14 +329,14 @@ export const TEXT = {
     status: {
       connecting: 'Conectando ao servidor…',
       reconnecting: 'Conexão caiu. Reconectando…',
-      looking: (name: string) => `${name} está olhando as cartas…`,
+      // A olhada inicial é simultânea: o aviso cita todos que ainda não concluíram.
+      looking: (count: number, names: string) =>
+        count === 1
+          ? `${names} está olhando as cartas…`
+          : `${names} estão olhando as cartas…`,
       // O aviso cita quem caiu; quando há mais de um, a tela junta os nomes.
       disconnected: (names: string) => `${names} desconectou — aguardando reconexão.`,
       roundOverHint: 'Todas as mãos foram reveladas. Abra o resultado quando quiser.',
-    },
-    look: {
-      // Online não há aparelho para passar: quem termina conclui a própria olhada.
-      done: 'Concluir olhada',
     },
     gameOver: {
       waiting: 'Aguardando o anfitrião começar outra partida.',
@@ -347,7 +370,7 @@ export const RULES: readonly { title: string; text: string; items?: readonly str
   },
   {
     title: 'Começo da rodada',
-    text: 'Uma carta do monte é virada para começar o descarte. Depois, cada jogador recebe 4 cartas viradas para baixo e olha 2 delas. A olhada não é um turno: todos olham antes da primeira ação, e quem começa a rodada olha por último e já joga. Ele já pode pegar a carta do descarte. Só o dono vê as cartas que já olhou.',
+    text: 'Uma carta do monte é virada para começar o descarte. Depois, cada jogador recebe 4 cartas viradas para baixo e olha 2 delas. A olhada não é um turno e todos olham ao mesmo tempo (no mesmo aparelho, um de cada vez, passando o aparelho): a rodada começa quando todos terminam, com o jogador sorteado. Ele já pode pegar a carta do descarte. Só o dono vê as cartas que já olhou.',
   },
   {
     title: 'O turno',

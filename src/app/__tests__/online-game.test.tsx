@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest'
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { applyAction } from '../../engine'
+import { skipTurn, callTchaca } from '../../engine/__tests__/helpers'
 import type { GameState } from '../../engine'
 import {
   actorId as actorIdOf,
@@ -11,6 +12,7 @@ import {
 import { TEXT } from '../../i18n/pt-BR'
 import { beforeRoundEnd, facesOnScreen, handFaceIds, knownTable } from './fixtures'
 import {
+  deadlineFor,
   gameSyncFor,
   player,
   renderOnline,
@@ -97,7 +99,10 @@ describe('mesa online', () => {
 
     expect(screen.queryByRole('button', { name: TEXT.table.cancel })).toBeNull()
     expect(screen.queryByRole('button', { name: /quarta posição.*Toque para escolher/ })).toBeNull()
-    expect(screen.getByText(TEXT.table.yourTurn)).toBeInTheDocument()
+    // Quem era o ator agora espera: o painel passa a anunciar a vez do seguinte.
+    const nextActor = nextState.players[nextState.actorIndex]
+    expect(screen.getByText(TEXT.pass.turnHint(nextActor.name))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Virar carta do monte/ })).toBeNull()
   })
 
   it('no fim da rodada, abrir o resultado e pedir a próxima manda next-round', async () => {
@@ -143,12 +148,9 @@ describe('mesa online', () => {
     expect(screen.getByText(TEXT.online.status.disconnected(off.name))).toBeInTheDocument()
   })
 
-  it('na olhada inicial, quem espera vê quem olha; quem olha conclui a própria', async () => {
+  it('na olhada inicial, cada um olha as próprias cartas contra o relógio e conclui', async () => {
     const state = newGame(4)
-    // Quem olha agora é o primeiro da ordem; quem vê a tela é o primeiro da rodada,
-    // que olha por último e por isso está esperando.
-    const looker = state.players[state.lookOrder[state.lookPosition]]
-    const viewer = state.players[state.firstPlayerIndex]
+    const viewer = state.players[0]
     const room = roomOf(
       ROOM,
       state.players.map((p) => player(p.id, p.name)),
@@ -156,15 +158,17 @@ describe('mesa online', () => {
     const { user, sockets } = renderOnline()
     serverOpen(sockets[0])
 
-    // Visão de quem espera: painel diz quem olha e nenhuma carta aparece.
+    // A olhada é simultânea: o progresso conta os outros e o prazo próprio chega.
     serverPush(sockets[0], { type: 'joined', playerId: viewer.id, token: TOKEN, room })
-    serverPush(sockets[0], { type: 'sync', room, game: gameSyncFor(state, viewer.id) })
-    expect(screen.getByText(TEXT.online.status.looking(looker.name))).toBeInTheDocument()
-    expect(facesOnScreen()).toHaveLength(0)
-
-    // Visão de quem olha: as 2 espiadas saem na hora, sem "passar o aparelho".
-    serverPush(sockets[0], { type: 'sync', room, game: gameSyncFor(state, looker.id) })
-    expect(screen.queryByRole('button', { name: TEXT.online.look.done })).toBeNull()
+    serverPush(sockets[0], {
+      type: 'sync',
+      room,
+      game: gameSyncFor(state, viewer.id, deadlineFor(viewer.id)),
+    })
+    expect(screen.getByText(TEXT.pass.lookProgress(0, 4))).toBeInTheDocument()
+    expect(screen.getByText(TEXT.table.timeLeft(30))).toBeInTheDocument()
+    // Nada da própria mão está aberto antes das espiadas.
+    expect(handFaceIds()).toEqual([])
 
     await user.click(
       screen.getByRole('button', { name: /terceira posição.*Toque para escolher/ }),
@@ -173,23 +177,97 @@ describe('mesa online', () => {
       screen.getByRole('button', { name: /primeira posição.*Toque para escolher/ }),
     )
     expect(sockets[0].sentPayloads()).toEqual([
-      { type: 'action', action: { type: 'setup-peek', playerId: looker.id, slot: 2 } },
-      { type: 'action', action: { type: 'setup-peek', playerId: looker.id, slot: 0 } },
+      { type: 'action', action: { type: 'setup-peek', playerId: viewer.id, slot: 2 } },
+      { type: 'action', action: { type: 'setup-peek', playerId: viewer.id, slot: 0 } },
     ])
 
     // O servidor confirma as olhadas: as cartas aparecem e dá para concluir.
     const peeked = applyAction(
-      applyAction(state, { type: 'setup-peek', playerId: looker.id, slot: 2 }),
-      { type: 'setup-peek', playerId: looker.id, slot: 0 },
+      applyAction(state, { type: 'setup-peek', playerId: viewer.id, slot: 2 }),
+      { type: 'setup-peek', playerId: viewer.id, slot: 0 },
     )
-    serverPush(sockets[0], { type: 'sync', room, game: gameSyncFor(peeked, looker.id) })
-    expect(handFaceIds()).toEqual([looker.hand[0].card.id, looker.hand[2].card.id])
+    serverPush(sockets[0], { type: 'sync', room, game: gameSyncFor(peeked, viewer.id) })
+    expect(handFaceIds()).toEqual([viewer.hand[0].card.id, viewer.hand[2].card.id])
 
-    await user.click(screen.getByRole('button', { name: TEXT.online.look.done }))
+    await user.click(screen.getByRole('button', { name: TEXT.look.finish }))
     expect(sockets[0].sentPayloads()).toEqual([
-      { type: 'action', action: { type: 'setup-peek', playerId: looker.id, slot: 2 } },
-      { type: 'action', action: { type: 'setup-peek', playerId: looker.id, slot: 0 } },
-      { type: 'action', action: { type: 'setup-done', playerId: looker.id } },
+      { type: 'action', action: { type: 'setup-peek', playerId: viewer.id, slot: 2 } },
+      { type: 'action', action: { type: 'setup-peek', playerId: viewer.id, slot: 0 } },
+      { type: 'action', action: { type: 'setup-done', playerId: viewer.id } },
     ])
+
+    // Concluída a própria olhada, passa a esperar os outros, sem carta na tela.
+    const done = applyAction(peeked, { type: 'setup-done', playerId: viewer.id })
+    serverPush(sockets[0], { type: 'sync', room, game: gameSyncFor(done, viewer.id) })
+    expect(screen.getByText(TEXT.look.waiting)).toBeInTheDocument()
+    const pending = state.players.slice(1).map((p) => p.name)
+    expect(screen.getByText(TEXT.online.status.looking(pending.length, pending.join(', ')))).toBeInTheDocument()
+    expect(facesOnScreen()).toHaveLength(0)
+  })
+
+  it('fora da vez, o painel mostra de quem é a vez com o cronômetro e nenhum botão', () => {
+    const state = knownTable()
+    const actor = state.players[state.actorIndex]
+    const viewer = state.players[(state.actorIndex + 1) % state.players.length]
+    const room = roomOf(ROOM, state.players.map((p) => player(p.id, p.name)))
+    const { sockets } = renderOnline()
+    serverOpen(sockets[0])
+    serverPush(sockets[0], { type: 'joined', playerId: viewer.id, token: TOKEN, room })
+    serverPush(sockets[0], {
+      type: 'sync',
+      room,
+      game: gameSyncFor(state, viewer.id, deadlineFor(actor.id)),
+    })
+
+    expect(screen.getByText(TEXT.pass.turnHint(actor.name))).toBeInTheDocument()
+    expect(screen.getByText(TEXT.table.timeLeft(30))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Virar carta do monte/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Espiar carta/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Pegar do descarte/ })).toBeNull()
+    // A mesa continua à vista: a própria mão segue desenhada.
+    expect(handFaceIds()).toHaveLength(2)
+  })
+
+  it('fora da vez na volta final, o aviso do tchaca continua no painel de espera', () => {
+    // Quem abre pediu tchaca e o segundo já jogou: é a vez do terceiro, e quem vê é o quarto.
+    const base = knownTable()
+    const callerId = actorIdOf(base)
+    const state = skipTurn(callTchaca(base))
+    const viewer = state.players[(state.actorIndex + 1) % state.players.length]
+    const actor = state.players[state.actorIndex]
+    const room = roomOf(ROOM, state.players.map((p) => player(p.id, p.name)))
+    const { sockets } = renderOnline()
+    serverOpen(sockets[0])
+    serverPush(sockets[0], { type: 'joined', playerId: viewer.id, token: TOKEN, room })
+    serverPush(sockets[0], {
+      type: 'sync',
+      room,
+      game: gameSyncFor(state, viewer.id, deadlineFor(actor.id)),
+    })
+
+    expect(screen.getByText(TEXT.pass.turnHint(actor.name))).toBeInTheDocument()
+    const caller = state.players.find((candidate) => candidate.id === callerId)
+    expect(screen.getByText(TEXT.table.finalLap(caller?.name ?? callerId))).toBeInTheDocument()
+  })
+
+  it('fora da vez, tocar a própria mão não manda jogada nenhuma', async () => {
+    // Fase decide (há carta virada): a mão fica clicável, mas o toque é decorativo.
+    const base = knownTable()
+    const state = applyAction(base, { type: 'flip', playerId: actorIdOf(base) })
+    const viewer = state.players[(state.actorIndex + 1) % state.players.length]
+    const room = roomOf(ROOM, state.players.map((p) => player(p.id, p.name)))
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    serverPush(sockets[0], { type: 'joined', playerId: viewer.id, token: TOKEN, room })
+    serverPush(sockets[0], {
+      type: 'sync',
+      room,
+      game: gameSyncFor(state, viewer.id, deadlineFor(state.players[state.actorIndex].id)),
+    })
+
+    await user.click(
+      screen.getByRole('button', { name: /primeira posição.*Toque para escolher/ }),
+    )
+    expect(sockets[0].sentPayloads()).toEqual([])
   })
 })

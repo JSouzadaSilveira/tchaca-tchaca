@@ -257,6 +257,7 @@ export function OnlineProvider({ children, createSocket = createBrowserSocket }:
       table: game.table,
       send: sendAction,
       busy,
+      turnDeadline: game.turnDeadline ?? null,
       takeDevice,
       revealResult,
       resultOpen,

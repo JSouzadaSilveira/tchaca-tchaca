@@ -11,6 +11,7 @@ export {
   RuleError,
   applyAction,
   createGame,
+  forfeitTurn,
   isPublicPhase,
   legalActions,
   type RuleErrorCode,

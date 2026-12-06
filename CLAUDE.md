@@ -39,6 +39,7 @@ Cinco zonas com fronteiras duras:
 
 - `createGame(config, rng)` → `GameState`; `applyAction(state, action, rng)` → **estado novo**, nunca modifica o recebido. Jogada ilegal lança `RuleError` com um `code` tipado (`RuleErrorCode`) e deixa o estado intacto.
 - `legalActions(state, playerId?)` é a fonte única do que é permitido. A interface habilita controles por essa lista (`ActionBar` usa `view.legal`); `applyAction` revalida e recusa, inclusive jogada fora da vez (`playerId` vem em toda ação justamente para isso). Num servidor, isso permite aplicar a ação de um cliente sem confiar nele.
+- `forfeitTurn(state, playerId)` é a única operação de estado fora de `legalActions`, de propósito: o pulo por tempo esgotado é evento de relógio, coisa do servidor (`rooms.ts` guarda o prazo e chama no tique), nunca uma ação que um cliente possa pedir. O motor continua sem relógio.
 - `viewFor(state, playerId)` (`engine/view.ts`) monta a `PlayerView`: carta que o jogador não deve ver **não existe na visão** — as dele para baixo viram `{ kind: 'hidden' }`, as dos adversários não aparecem. `publicView` é a parte igual para todos. A interface é desenhada só de visões, nunca de `GameState`.
 - `state.log` guarda `PublicEvent`s (limite de 60) e nenhum evento pode citar carta que só o dono viu.
 

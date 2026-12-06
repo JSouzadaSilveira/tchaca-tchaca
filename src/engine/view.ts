@@ -21,14 +21,10 @@ export interface ViewPlayer {
   isActor: boolean
 }
 
-/** Como está a olhada inicial. */
+/** Como está a olhada inicial, que não é turno: todos olham ao mesmo tempo. */
 export interface LookInfo {
-  /** Ids de quem já viu as cartas, na ordem da olhada. */
-  lookedIds: string[]
-  /** Quem está olhando, ou quem acabou de olhar e vai passar o aparelho. */
-  currentId: string
-  /** Quem olha em seguida, ou null quando o atual é o último. */
-  nextId: string | null
+  /** Ids de quem ainda não concluiu a própria olhada, na ordem da mesa. */
+  pendingIds: string[]
 }
 
 /**
@@ -40,7 +36,7 @@ export interface PublicView {
   round: number
   scoreLimit: number
   players: ViewPlayer[]
-  /** Quem deve ficar com o aparelho, ou null quando a fase é pública. Na olhada inicial, é quem vai olhar. */
+  /** Quem está na vez, ou null quando não há vez (olhada inicial e fases públicas). */
   actorId: string | null
   /** Só existe durante a olhada inicial. */
   look: LookInfo | null
@@ -50,7 +46,6 @@ export interface PublicView {
   /** Carta virada da ação 1, à vista de todos. */
   flipped: Card | null
   tchaca: TchacaState | null
-  setupPeeksLeft: number
   log: PublicEvent[]
   /** Resultado da rodada, com todas as mãos reveladas. Só existe no fim da rodada. */
   roundResult: RoundResult | null
@@ -64,6 +59,10 @@ export interface PlayerView extends PublicView {
     name: string
     score: number
     hand: ViewSlot[]
+    /** Olhadas que ainda faltam para mim na olhada inicial. */
+    setupPeeksLeft: number
+    /** True quando eu já concluí a minha olhada inicial. */
+    setupDone: boolean
   }
   /** Jogadas que este jogador pode fazer agora. */
   legal: Action[]
@@ -76,15 +75,13 @@ export function publicView(state: GameState): PublicView {
   // A olhada inicial não é turno: ninguém aparece como jogador da vez.
   const inTurn =
     state.phase === 'turn' || state.phase === 'decide' || state.phase === 'turn-end'
-  const nextLookerIndex = state.lookOrder[state.lookPosition + 1]
   const look: LookInfo | null =
-    state.phase === 'setup' && actor
+    state.phase === 'setup'
       ? {
-          lookedIds: state.lookOrder
-            .slice(0, state.lookPosition)
-            .map((index) => state.players[index].id),
-          currentId: actor.id,
-          nextId: nextLookerIndex === undefined ? null : state.players[nextLookerIndex].id,
+          pendingIds: state.players
+            .map((player, index) => ({ player, done: state.setupDone[index] }))
+            .filter((entry) => !entry.done)
+            .map((entry) => entry.player.id),
         }
       : null
   return {
@@ -97,14 +94,13 @@ export function publicView(state: GameState): PublicView {
       score: player.score,
       isActor: inTurn && index === state.actorIndex,
     })),
-    actorId: publicPhase || !actor ? null : actor.id,
+    actorId: publicPhase || state.phase === 'setup' || !actor ? null : actor.id,
     look,
     drawCount: state.drawPile.length,
     discardTop: discardTop ?? null,
     discardCount: state.discardPile.length,
     flipped: state.flipped,
     tchaca: state.tchaca,
-    setupPeeksLeft: state.setupPeeksLeft,
     log: state.log,
     roundResult: state.roundResult,
     winnerIds: state.winnerIds,
@@ -117,7 +113,8 @@ export function publicView(state: GameState): PublicView {
  * adversários simplesmente não existem aqui.
  */
 export function viewFor(state: GameState, playerId: string): PlayerView {
-  const player = state.players.find((candidate) => candidate.id === playerId)
+  const index = state.players.findIndex((candidate) => candidate.id === playerId)
+  const player = state.players[index]
   if (!player) {
     throw new Error(`Jogador desconhecido: "${playerId}".`)
   }
@@ -130,6 +127,8 @@ export function viewFor(state: GameState, playerId: string): PlayerView {
       hand: player.hand.map((slot) =>
         slot.knownByOwner ? { kind: 'known', card: slot.card } : { kind: 'hidden' },
       ),
+      setupPeeksLeft: state.setupPeeksLeft[index] ?? 0,
+      setupDone: state.setupDone[index] ?? false,
     },
     legal: legalActions(state, playerId),
   }

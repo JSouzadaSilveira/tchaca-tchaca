@@ -49,7 +49,10 @@ Os quatro pontos que o rascunho pedia definir, respondidos:
 
 Limites operacionais: ping de vida a cada 30s, `maxPayload` de 4KB, 20 mensagens/s por conexão, no máximo 100 salas e 300 conexões; salas vazias são destruídas por GC (5 minutos no lobby, 10 minutos em jogo sem ninguém conectado). Reiniciar o processo derruba as salas — aceitável na v1 e documentado no README.
 
-Ficou de fora da v1: timer de turno (quem sai segura a rodada até reconectar), persistência entre reinícios e chat.
+Ficou de fora da v1: persistência entre reinícios e chat. O timer de turno,
+que chegou a ficar de fora, entrou: o anfitrião escolhe o tempo por turno na
+criação da sala e quem deixa vencer tem a vez pulada pelo servidor (regra
+detalhada no README).
 
 ## Regras assumidas
 
@@ -60,6 +63,7 @@ pontuação-limite padrão). Se o plano original disser algo diferente, mude mot
 testes e README juntos.
 
 O modo online acrescentou decisões próprias, listadas junto das outras no
-README: sem timer de turno, próxima rodada pedida por qualquer jogador
+README: tempo por turno escolhido pelo anfitrião (pulo de quem deixa vencer,
+inclusive na olhada inicial), próxima rodada pedida por qualquer jogador
 conectado, nova partida pelo anfitrião no fim do jogo e salas em memória
 (reiniciar o servidor encerra as partidas).

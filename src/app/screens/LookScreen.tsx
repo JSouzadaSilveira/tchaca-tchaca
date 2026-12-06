@@ -1,7 +1,7 @@
-// Tela da olhada inicial. Não é um turno: ninguém joga aqui. Com o aparelho na
-// mão, cada jogador vê 2 das próprias cartas e passa adiante. Quem começa a
-// rodada olha por último e, ao ver a segunda carta, cai direto na própria vez,
-// então nunca precisa "terminar" nem passar o aparelho.
+// Tela da olhada inicial. Não é um turno: ninguém joga aqui. No motor todos
+// olham ao mesmo tempo; no mesmo aparelho isso vira fila: quem está com o
+// aparelho vê 2 das próprias cartas, conclui e passa para o próximo. Quando o
+// último conclui, a rodada começa com o jogador sorteado.
 import { useState } from 'react'
 import { TEXT } from '../../i18n/pt-BR'
 import { CardFace } from '../components/Card'
@@ -9,7 +9,6 @@ import { GameHeader } from '../components/GameHeader'
 import { Hand } from '../components/Hand'
 import { RulesModal } from '../components/RulesModal'
 import { useGame } from '../game-context'
-import { playerName } from '../players'
 
 export function LookScreen() {
   const { view, table, send } = useGame()
@@ -17,10 +16,9 @@ export function LookScreen() {
 
   if (!view || !table.look) return null
 
-  const { me, setupPeeksLeft } = view
+  const { me } = view
+  const setupPeeksLeft = me.setupPeeksLeft
   const done = setupPeeksLeft === 0
-  // O último da ordem é quem começa a rodada: depois dele não há a quem passar.
-  const nextName = table.look.nextId ? playerName(table.players, table.look.nextId) : null
   const prompt = done
     ? TEXT.look.done
     : setupPeeksLeft === 1
@@ -35,7 +33,10 @@ export function LookScreen() {
         <h2 className="text-2xl font-extrabold">{TEXT.look.title}</h2>
         <p className="text-sm text-cream-muted">{TEXT.look.intro}</p>
         <p className="text-sm font-semibold">
-          {TEXT.pass.lookProgress(table.look.lookedIds.length, table.players.length)}
+          {TEXT.pass.lookProgress(
+            table.players.length - table.look.pendingIds.length,
+            table.players.length,
+          )}
         </p>
       </section>
 
@@ -62,18 +63,15 @@ export function LookScreen() {
           mode={done ? 'none' : 'hidden'}
           onSelect={(slot) => send({ type: 'setup-peek', playerId: me.id, slot })}
         />
-        {!nextName && (
-          <p className="text-center text-sm text-cream-muted">{TEXT.look.lastOne}</p>
-        )}
       </section>
 
-      {done && nextName && (
+      {done && (
         <button
           type="button"
           className="btn btn-primary"
           onClick={() => send({ type: 'setup-done', playerId: me.id })}
         >
-          {TEXT.look.passTo(nextName)}
+          {TEXT.look.finish}
         </button>
       )}
 

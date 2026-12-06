@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   HAND_SIZE,
   RuleError,
+  START_PEEKS,
   TOTAL_CARDS,
   applyAction,
   createGame,
@@ -12,7 +13,6 @@ import {
   type GameState,
 } from '..'
 import {
-  actorId,
   cardIdsOnTable,
   errorCode,
   finishSetup,
@@ -28,14 +28,14 @@ function createWith(players: { id: string; name: string }[], scoreLimit = 50) {
 }
 
 describe('criação da partida', () => {
-  it.each([4, 5, 6])('aceita %i jogadores', (count) => {
+  it.each([2, 3, 4, 5, 6])('aceita %i jogadores', (count) => {
     const state = newGame(count)
     expect(state.players).toHaveLength(count)
     expect(state.phase).toBe('setup')
     expect(state.round).toBe(1)
   })
 
-  it.each([0, 2, 3, 7, 10])('rejeita %i jogadores', (count) => {
+  it.each([0, 1, 7, 10])('rejeita %i jogadores', (count) => {
     expect(() => newGame(count)).toThrow(RuleError)
     expect(errorCode(() => newGame(count))).toBe('invalid-config')
   })
@@ -95,114 +95,108 @@ describe('criação da partida', () => {
 })
 
 describe('olhada inicial', () => {
-  /** Quem está olhando vê a terceira e a quarta cartas. */
-  function lookTwice(state: GameState): GameState {
-    const who = actorId(state)
+  /** As duas olhadas de um jogador, nas posições 2 e 3. */
+  function lookTwice(state: GameState, who: string): GameState {
     const once = applyAction(state, { type: 'setup-peek', playerId: who, slot: 2 })
     return applyAction(once, { type: 'setup-peek', playerId: who, slot: 3 })
   }
 
-  /** Passa o aparelho para o próximo da ordem. */
-  function passDevice(state: GameState): GameState {
-    return applyAction(state, { type: 'setup-done', playerId: actorId(state) })
+  /** Conclui a olhada de quem já viu as duas cartas. */
+  function finishLook(state: GameState, who: string): GameState {
+    return applyAction(state, { type: 'setup-done', playerId: who })
   }
 
-  it.each([4, 5, 6])(
-    '%i jogadores: a olhada começa no jogador seguinte ao primeiro e termina nele',
+  it.each([2, 4, 5, 6])(
+    '%i jogadores: a olhada não é turno e ninguém está na vez',
     (count) => {
       const state = newGame(count)
       const first = state.firstPlayerIndex
       expect(state.phase).toBe('setup')
-      expect(state.lookOrder).toEqual(
-        Array.from({ length: count }, (_, offset) => (first + 1 + offset) % count),
-      )
-      expect(state.actorIndex).toBe((first + 1) % count)
-      expect(state.setupPeeksLeft).toBe(2)
+      // Na olhada não há vez: `actorIndex` guarda quem vai abrir a rodada.
+      expect(state.actorIndex).toBe(first)
+      expect(state.setupPeeksLeft).toEqual(state.players.map(() => START_PEEKS))
+      expect(state.setupDone).toEqual(state.players.map(() => false))
     },
   )
 
   it('cada jogador olha exatamente 2 cartas, sem repetir posição', () => {
     const game = newGame(4)
-    const looker = actorId(game)
+    const who = game.players[0].id
 
-    let state = applyAction(game, { type: 'setup-peek', playerId: looker, slot: 0 })
-    expect(state.setupPeeksLeft).toBe(1)
-    expect(state.players[state.actorIndex].hand[0].knownByOwner).toBe(true)
-    expect(state.players[state.actorIndex].hand[1].knownByOwner).toBe(false)
-
-    state = applyAction(state, { type: 'setup-peek', playerId: looker, slot: 1 })
-    expect(state.setupPeeksLeft).toBe(0)
+    let state = applyAction(game, { type: 'setup-peek', playerId: who, slot: 0 })
+    expect(state.setupPeeksLeft[0]).toBe(1)
+    expect(state.players[0].hand[0].knownByOwner).toBe(true)
+    expect(state.players[0].hand[1].knownByOwner).toBe(false)
     expect(state.phase).toBe('setup')
-    expect(legalActions(state).map((action) => action.type)).toEqual(['setup-done'])
+
+    state = applyAction(state, { type: 'setup-peek', playerId: who, slot: 1 })
+    expect(state.setupPeeksLeft[0]).toBe(0)
+    expect(state.phase).toBe('setup')
+    expect(legalActions(state, who).map((action) => action.type)).toEqual(['setup-done'])
     expect(
-      errorCode(() => applyAction(state, { type: 'setup-peek', playerId: looker, slot: 2 })),
+      errorCode(() => applyAction(state, { type: 'setup-peek', playerId: who, slot: 2 })),
     ).toBe('no-peeks-left')
   })
 
   it('não dá para olhar a mesma carta duas vezes', () => {
     const game = newGame(4)
-    const looker = actorId(game)
-    const state = applyAction(game, { type: 'setup-peek', playerId: looker, slot: 0 })
+    const who = game.players[0].id
+    const state = applyAction(game, { type: 'setup-peek', playerId: who, slot: 0 })
     expect(
-      errorCode(() => applyAction(state, { type: 'setup-peek', playerId: looker, slot: 0 })),
+      errorCode(() => applyAction(state, { type: 'setup-peek', playerId: who, slot: 0 })),
     ).toBe('card-already-known')
   })
 
   it('não aceita posição fora da mão', () => {
     const game = newGame(4)
-    const looker = actorId(game)
+    const who = game.players[0].id
     for (const slot of [-1, 4, 1.5]) {
-      expect(errorCode(() => applyAction(game, { type: 'setup-peek', playerId: looker, slot }))).toBe(
+      expect(errorCode(() => applyAction(game, { type: 'setup-peek', playerId: who, slot }))).toBe(
         'invalid-slot',
       )
     }
   })
 
-  it('não dá para passar o aparelho antes das duas olhadas', () => {
+  it('não dá para concluir antes das duas olhadas', () => {
     const game = newGame(4)
-    const looker = actorId(game)
-    const state = applyAction(game, { type: 'setup-peek', playerId: looker, slot: 2 })
-    expect(errorCode(() => applyAction(state, { type: 'setup-done', playerId: looker }))).toBe(
+    const who = game.players[0].id
+    const state = applyAction(game, { type: 'setup-peek', playerId: who, slot: 2 })
+    expect(errorCode(() => applyAction(state, { type: 'setup-done', playerId: who }))).toBe(
       'peeks-pending',
     )
   })
 
-  it('só quem está olhando pode agir', () => {
+  it('todos podem agir ao mesmo tempo, cada um nas próprias cartas', () => {
     const game = newGame(4)
-    const other = game.players.find((player) => player.id !== actorId(game))?.id ?? ''
-    expect(
-      errorCode(() => applyAction(game, { type: 'setup-peek', playerId: other, slot: 0 })),
-    ).toBe('not-your-turn')
+    const [a, b] = game.players.map((player) => player.id)
+    // Sem playerId, a lista junta as jogadas de todos os pendentes.
+    const whoActs = new Set(
+      legalActions(game).flatMap((action) => ('playerId' in action ? [action.playerId] : [])),
+    )
+    expect(whoActs).toEqual(new Set(game.players.map((player) => player.id)))
+    // Dois jogadores diferentes agem sobre o mesmo estado, sem ordem nenhuma.
+    const once = applyAction(game, { type: 'setup-peek', playerId: a, slot: 0 })
+    const twice = applyAction(once, { type: 'setup-peek', playerId: b, slot: 3 })
+    expect(twice.players[0].hand[0].knownByOwner).toBe(true)
+    expect(twice.players[1].hand[3].knownByOwner).toBe(true)
+    // Jogador desconhecido não age e não recebe jogadas.
     expect(
       errorCode(() => applyAction(game, { type: 'setup-peek', playerId: 'ninguem', slot: 0 })),
     ).toBe('unknown-player')
-    expect(legalActions(game, other)).toEqual([])
+    expect(legalActions(game, 'ninguem')).toEqual([])
   })
 
-  it('depois de olhar, o aparelho passa ao próximo da ordem', () => {
-    const game = newGame(5)
-
-    let state = passDevice(lookTwice(game))
-    expect(state.actorIndex).toBe(game.lookOrder[1])
-    expect(state.setupPeeksLeft).toBe(2)
-    expect(state.phase).toBe('setup')
-
-    state = passDevice(lookTwice(state))
-    expect(state.actorIndex).toBe(game.lookOrder[2])
-  })
-
-  it('todos olham antes da primeira ação, cada um duas cartas', () => {
+  it('a rodada só começa quando todos concluem, cada um com exatamente 2 cartas vistas', () => {
     const game = newGame(5)
     let state = game
-    const order: number[] = []
-
-    while (state.phase === 'setup') {
-      if (state.setupPeeksLeft === 2) order.push(state.actorIndex)
-      const [action] = legalActions(state)
-      state = applyAction(state, action, createSeededRng(3))
+    // A ordem entre os jogadores não importa mais: cada um cuida das próprias.
+    for (const player of game.players) {
+      state = lookTwice(state, player.id)
     }
-
-    expect(order).toEqual(game.lookOrder)
+    expect(state.phase).toBe('setup')
+    for (const player of game.players) {
+      state = finishLook(state, player.id)
+    }
     expect(state.phase).toBe('turn')
     expect(state.actorIndex).toBe(game.firstPlayerIndex)
     expect(
@@ -212,35 +206,27 @@ describe('olhada inicial', () => {
     ).toBe(true)
   })
 
-  it('o primeiro jogador olha por último e, na segunda olhada, já é a vez dele', () => {
+  it('quem abre a rodada também conclui a olhada, quando quiser', () => {
     const game = newGame(4)
     const first = game.firstPlayerIndex
-    expect(game.lookOrder[game.lookOrder.length - 1]).toBe(first)
+    const firstId = game.players[first].id
+    const others = game.players.filter((_, index) => index !== first).map((player) => player.id)
 
-    // Os outros três olham e passam o aparelho.
     let state = game
-    while (state.lookPosition < state.lookOrder.length - 1) {
-      state = passDevice(lookTwice(state))
+    for (const who of others) {
+      state = finishLook(lookTwice(state, who), who)
     }
+    // Ainda falta o primeiro: a rodada não começou.
     expect(state.phase).toBe('setup')
-    expect(state.actorIndex).toBe(first)
-    expect(new Set(legalActions(state).map((action) => action.type))).toEqual(
-      new Set(['setup-peek']),
-    )
+    expect(state.setupDone[first]).toBe(false)
 
-    const me = state.players[first].id
-    state = applyAction(state, { type: 'setup-peek', playerId: me, slot: 0 })
-    expect(state.phase).toBe('setup')
-    expect(state.setupPeeksLeft).toBe(1)
-
-    state = applyAction(state, { type: 'setup-peek', playerId: me, slot: 1 })
-    // Não há passo para "terminar": acabou de olhar e já está na vez dele.
+    state = finishLook(lookTwice(state, firstId), firstId)
     expect(state.phase).toBe('turn')
     expect(state.actorIndex).toBe(first)
     expect(new Set(legalActions(state).map((action) => action.type))).toEqual(
       new Set(['flip', 'peek', 'take-discard']),
     )
-    expect(errorCode(() => applyAction(state, { type: 'setup-done', playerId: me }))).toBe(
+    expect(errorCode(() => applyAction(state, { type: 'setup-done', playerId: firstId }))).toBe(
       'wrong-phase',
     )
   })
@@ -266,8 +252,8 @@ describe('olhada inicial', () => {
     const game = newGame(4)
     const during = publicView(game)
     expect(during.players.every((player) => !player.isActor)).toBe(true)
-    // Ainda assim diz com quem o aparelho deve estar.
-    expect(during.actorId).toBe(actorId(game))
+    // Na olhada não há vez: nem o que vai abrir a rodada aparece.
+    expect(during.actorId).toBeNull()
 
     const firstId = game.players[game.firstPlayerIndex].id
     const after = publicView(finishSetup(game))
@@ -278,34 +264,28 @@ describe('olhada inicial', () => {
     expect(after.look).toBeNull()
   })
 
-  it('a visão conta como a olhada vai', () => {
+  it('a visão conta quem ainda não concluiu a própria olhada', () => {
     const game = newGame(4)
-    const [first, second, third, last] = game.lookOrder.map((index) => game.players[index].id)
-    expect(publicView(game).look).toEqual({ lookedIds: [], currentId: first, nextId: second })
+    const ids = game.players.map((player) => player.id)
+    expect(publicView(game).look).toEqual({ pendingIds: ids })
 
-    const afterFirst = passDevice(lookTwice(game))
-    expect(publicView(afterFirst).look).toEqual({
-      lookedIds: [first],
-      currentId: second,
-      nextId: third,
-    })
-
-    const afterThird = passDevice(lookTwice(passDevice(lookTwice(afterFirst))))
-    expect(publicView(afterThird).look).toEqual({
-      lookedIds: [first, second, third],
-      currentId: last,
-      nextId: null,
-    })
+    const [firstId, secondId] = ids
+    const afterOne = lookTwice(game, firstId)
+    // Olhou, mas ainda não concluiu: continua pendente.
+    expect(publicView(afterOne).look).toEqual({ pendingIds: ids })
+    const doneOne = finishLook(afterOne, firstId)
+    expect(publicView(doneOne).look).toEqual({ pendingIds: [secondId, ids[2], ids[3]] })
   })
 
-  it('na rodada seguinte, a olhada recomeça pelo jogador seguinte ao novo primeiro', () => {
+  it('na rodada seguinte, a olhada recomeça para todos', () => {
     const round1 = playRound(openedRound([1, 3, 5, 7], 1000))
     const next = applyAction(round1, { type: 'next-round' }, createSeededRng(5))
 
     expect(next.phase).toBe('setup')
     expect(next.firstPlayerIndex).toBe(1)
-    expect(next.lookOrder).toEqual([2, 3, 0, 1])
-    expect(next.actorIndex).toBe(2)
+    expect(next.actorIndex).toBe(1)
+    expect(next.setupDone).toEqual(next.players.map(() => false))
+    expect(next.setupPeeksLeft).toEqual(next.players.map(() => START_PEEKS))
     // A carta virada para o descarte também recomeça.
     expect(next.discardPile).toHaveLength(1)
     expect(next.drawPile).toHaveLength(104 - 16 - 1)

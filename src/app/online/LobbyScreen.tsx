@@ -8,6 +8,15 @@ import { loadSession } from './session'
 const inputClass =
   'rounded-lg bg-white/10 px-3 py-2 text-base text-cream ring ring-white/15 focus:ring-2 focus:ring-gold focus:outline-none'
 
+/** Presets de tempo por turno, em segundos; 0 é a opção "sem limite". */
+const TURN_OPTIONS = [15, 30, 60, 0]
+const DEFAULT_TURN_SECONDS = 30
+
+/** Estilo dos botões que funcionam como opções (só uma fica escolhida). */
+function segmented(active: boolean): string {
+  return `min-h-12 cursor-pointer rounded-xl px-4 py-2 font-semibold transition duration-150 active:scale-95 ${active ? 'bg-gold text-card-ink' : 'bg-white/10 text-cream hover:bg-white/20'}`
+}
+
 interface LobbyScreenProps {
   /** Volta ao modo local. */
   onExit: () => void
@@ -17,17 +26,24 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
   const { conn, send, dismissError } = useOnline()
   const [name, setName] = useState(() => loadSession()?.name ?? '')
   const [code, setCode] = useState('')
+  const [turnChoice, setTurnChoice] = useState(DEFAULT_TURN_SECONDS)
+  // O "outro valor" só vale enquanto o campo estiver preenchido.
+  const [customTurn, setCustomTurn] = useState('')
 
   const nameBlank = name.trim() === ''
   const codeBlank = code.trim() === ''
   // Sem conexão nada chega ao servidor: os botões ficam de fora enquanto isso.
   const offline = conn !== 'online'
 
+  const usingCustomTurn = customTurn.trim() !== ''
+  const turnSeconds = usingCustomTurn ? Number(customTurn) : turnChoice
+  const turnInvalid = !Number.isInteger(turnSeconds) || turnSeconds < 0
+
   const create = () => {
-    if (nameBlank || offline) return
+    if (nameBlank || turnInvalid || offline) return
     // Uma tentativa nova não deve mostrar a recusa da anterior.
     dismissError()
-    send({ type: 'create', name: name.trim() })
+    send({ type: 'create', name: name.trim(), turnSeconds })
   }
 
   const join = () => {
@@ -62,7 +78,50 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
             {TEXT.online.lobby.nameRequired}
           </p>
         )}
-        <button type="button" className="btn btn-primary text-lg" disabled={nameBlank || offline} onClick={create}>
+
+        <h2 className="font-bold">{TEXT.online.lobby.turnTime}</h2>
+        <div className="grid grid-cols-4 gap-2" role="group" aria-label={TEXT.online.lobby.turnTime}>
+          {TURN_OPTIONS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={!usingCustomTurn && option === turnChoice}
+              className={segmented(!usingCustomTurn && option === turnChoice)}
+              onClick={() => {
+                setTurnChoice(option)
+                setCustomTurn('')
+              }}
+            >
+              {option === 0 ? TEXT.online.lobby.turnUnlimited : option}
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-3 text-sm text-cream-muted">
+          <span>{TEXT.online.lobby.customTurnTime}</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            value={customTurn}
+            aria-label={TEXT.online.lobby.customTurnTime}
+            onChange={(event) => setCustomTurn(event.target.value)}
+            className={`${inputClass} w-24`}
+          />
+          <span className="text-xs">{TEXT.online.room.turnTime(turnSeconds)}</span>
+        </label>
+        <p className="text-xs text-cream-muted">{TEXT.online.lobby.turnTimeHint}</p>
+        {turnInvalid && (
+          <p role="alert" className="text-sm text-danger">
+            {TEXT.setup.limitInvalid}
+          </p>
+        )}
+
+        <button
+          type="button"
+          className="btn btn-primary text-lg"
+          disabled={nameBlank || turnInvalid || offline}
+          onClick={create}
+        >
           {TEXT.online.lobby.create}
         </button>
       </section>

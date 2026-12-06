@@ -156,10 +156,12 @@ describe('start', () => {
     expect(lastSync(seats[1]).game).toBeNull()
   })
 
-  it('com 3 lugares recebe not-enough-players', () => {
+  it('com um único lugar recebe not-enough-players', () => {
     const { store, code, seats } = lobbyWith4()
-    // Duda sai: ficam 3.
-    store.handleMessage(seats[3].conn, raw({ type: 'leave' }))
+    // Três saem: fica um.
+    for (const seat of seats.slice(1)) {
+      store.handleMessage(seat.conn, raw({ type: 'leave' }))
+    }
     store.handleMessage(seats[0].conn, raw({ type: 'start' }))
     expect(seats[0].errors()).toEqual(['not-enough-players'])
     expect(code).toHaveLength(4)
@@ -174,21 +176,19 @@ describe('start', () => {
     expect(game?.phase).toBe('setup')
     expect(game?.round).toBe(1)
 
-    const lookerId = game?.players[game.lookOrder[0]].id
-    expect(lookerId).toBeTruthy()
+    const allIds = game?.players.map((player) => player.id) ?? []
     for (const seat of seats) {
       const sync = lastSync(seat)
       if (!sync.game) throw new Error('sync sem partida')
       expect(sync.game.table.phase).toBe('setup')
-      expect(sync.game.table.look?.currentId).toBe(lookerId)
+      // Na olhada inicial todos estão pendentes ao mesmo tempo.
+      expect(sync.game.table.look?.pendingIds).toEqual(allIds)
+      // E todos podem agir, cada um nas próprias cartas.
       const legal = sync.game.view.legal
-      if (sync.game.view.me.id === lookerId) {
-        // Só quem está olhando tem setup-peek legal, e só nas cartas escondidas.
-        expect(legal.length).toBeGreaterThan(0)
-        expect(legal.every((action) => action.type === 'setup-peek')).toBe(true)
-      } else {
-        expect(legal).toEqual([])
-      }
+      expect(legal.length).toBeGreaterThan(0)
+      expect(legal.every((action) => action.type === 'setup-peek')).toBe(true)
+      // Cada pendente recebe o próprio prazo do relógio.
+      expect(sync.game.turnDeadline?.playerId).toBe(sync.game.view.me.id)
     }
     // Os 4 receberam o sync do start.
     expect(seats.map((seat) => seat.messages().at(-1)?.type)).toEqual(['sync', 'sync', 'sync', 'sync'])
@@ -246,10 +246,11 @@ describe('action', () => {
       const sync = lastSync(seat)
       if (!sync.game) throw new Error('sync sem partida')
       // O playerId foi sobrescrito pelo servidor: a olhada é do dono da vez.
-      expect(sync.game.table.setupPeeksLeft).toBe(1)
       const peek = sync.game.table.log.find((event) => event.type === 'setup-peek')
       expect(peek && peek.type === 'setup-peek' ? peek.playerId : null).toBe(actorId)
     }
+    // A olhada aparece na visão privada de quem a fez.
+    expect(lastSync(actor).game?.view.me.setupPeeksLeft).toBe(1)
   })
 
   it('ação de conexão sem lugar recebe not-in-room', () => {

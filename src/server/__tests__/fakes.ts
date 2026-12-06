@@ -117,9 +117,18 @@ export function driveGame(
   for (let step = 0; step < maxActions; step++) {
     const game = store.getRoom(code)?.game
     if (!game || game.phase === 'game-over') break
-    // Na volta da rodada (fase pública) qualquer sentado pode pedir a próxima.
-    const senderId =
-      game.phase === 'round-over' ? seats[0].playerId : game.players[game.actorIndex].id
+    // Na olhada inicial todos agem ao mesmo tempo: quem ainda não concluiu
+    // dirige; na volta da rodada (fase pública) qualquer sentado pede a
+    // próxima; nos turnos, o jogador da vez.
+    let senderId: string
+    if (game.phase === 'setup') {
+      const pending = lastSync(seats[0].fake).game?.table.look?.pendingIds ?? []
+      senderId = seats.find((candidate) => pending.includes(candidate.playerId))?.playerId ?? seats[0].playerId
+    } else if (game.phase === 'round-over') {
+      senderId = seats[0].playerId
+    } else {
+      senderId = game.players[game.actorIndex].id
+    }
     const seat = seats.find((candidate) => candidate.playerId === senderId)
     if (!seat) throw new Error(`Nenhuma conexão para ${senderId}.`)
     const legal = lastSync(seat.fake).game?.view.legal ?? []

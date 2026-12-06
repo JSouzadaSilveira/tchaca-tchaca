@@ -17,9 +17,9 @@ describe('placar da partida', () => {
     expect(next.round).toBe(2)
     expect(next.phase).toBe('setup')
     expect(next.firstPlayerIndex).toBe(1)
-    // Quem começa a rodada olha por último: o aparelho vai primeiro para o jogador seguinte.
-    expect(next.lookOrder).toEqual([2, 3, 0, 1])
-    expect(next.actorIndex).toBe(2)
+    // Na olhada inicial não há vez: `actorIndex` guarda quem vai abrir a rodada.
+    expect(next.actorIndex).toBe(1)
+    expect(next.setupDone).toEqual(next.players.map(() => false))
     expect(scores(next)).toEqual([0, 3, 5, 7])
     // Uma carta do monte é virada para começar o descarte.
     expect(next.drawPile).toHaveLength(104 - 16 - 1)
