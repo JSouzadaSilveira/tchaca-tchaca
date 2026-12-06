@@ -22,6 +22,20 @@ const THIRD_CARD = /terceira posição.*Toque para escolher/
 const idsOnScreen = () => facesOnScreen().map((face) => face.dataset.cardId)
 const countOnScreen = (cardId: string) => idsOnScreen().filter((id) => id === cardId).length
 
+describe('histórico de jogadas', () => {
+  it('aberto, o detalhe entrega a lista inteira, não só um resumo', async () => {
+    const state = knownTable()
+    const actor = state.players[state.actorIndex]
+    const { user } = renderShell(state)
+    await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
+
+    // A olhada inicial da rodada inteira já rendeu mais de 8 eventos.
+    await user.click(screen.getByText(TEXT.log.title))
+    const lines = document.querySelectorAll('details li')
+    expect(lines.length).toBeGreaterThan(8)
+  })
+})
+
 describe('turno pela interface', () => {
   it('no primeiro turno já dá para pegar a carta virada no início', async () => {
     const state = knownTable()

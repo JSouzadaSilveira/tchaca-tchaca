@@ -86,6 +86,33 @@ export interface RoundResult {
 }
 
 /**
+ * Linha do resultado de uma rodada sem as cartas: é o que sobra quando a rodada
+ * vira história. Nomes, pontos e resultado do caller são públicos por definição,
+ * então o histórico pode atravessar a rede sem nenhuma verificação a mais.
+ */
+export interface RoundScoreRow {
+  playerId: string
+  name: string
+  /** Soma bruta das 4 cartas. */
+  points: number
+  /** Pontos que entraram no placar: zero, o dobro ou a soma. */
+  scored: number
+  /** Placar acumulado depois desta rodada. */
+  total: number
+  outcome: RoundOutcome
+  isCaller: boolean
+}
+
+/** Uma rodada já encerrada, para o placar por rodada. */
+export interface RoundRecord {
+  round: number
+  callerId: string
+  rows: RoundScoreRow[]
+  /** Mesmo sentido do `RoundResult.tiebreak`. */
+  tiebreak: boolean
+}
+
+/**
  * Jogadas públicas. Tudo que está aqui pode ser enviado a qualquer jogador,
  * então nenhum evento pode citar uma carta que só o dono viu.
  */
@@ -162,6 +189,12 @@ export interface GameState {
   log: PublicEvent[]
   /** Resultado da rodada, com todas as mãos reveladas. Só existe do fim da rodada em diante. */
   roundResult: RoundResult | null
+  /**
+   * Rodadas já encerradas, sem cartas. Diferente do `log`, não é podado: uma
+   * linha por rodada é pouca coisa, e o placar por rodada precisa sobreviver
+   * a reconexão — por isso mora no estado, não no cliente.
+   */
+  history: RoundRecord[]
   /** Vencedor no fim do jogo. A rodada de desempate garante que seja um só. */
   winnerIds: string[]
 }

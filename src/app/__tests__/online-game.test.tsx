@@ -75,6 +75,30 @@ describe('mesa online', () => {
     ])
   })
 
+  it('entre a jogada e o sync, o painel diz que a jogada saiu', async () => {
+    const state = knownTable()
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    const id = enterGame(sockets, state)
+
+    await user.click(screen.getByRole('button', { name: /^Pegar do descarte/ }))
+    await user.click(
+      screen.getByRole('button', { name: /terceira posição.*Toque para escolher/ }),
+    )
+
+    // A jogada está a caminho: o aviso aparece enquanto os botões esperam.
+    expect(screen.getByRole('status')).toHaveTextContent(TEXT.table.sent)
+
+    // O sync chega e o aviso sai.
+    const nextState = applyAction(state, { type: 'take-discard', playerId: id, slot: 2 })
+    serverPush(sockets[0], {
+      type: 'sync',
+      room: roomOf(ROOM, state.players.map((p) => player(p.id, p.name))),
+      game: gameSyncFor(nextState, id),
+    })
+    expect(screen.queryByText(TEXT.table.sent)).toBeNull()
+  })
+
   it('mudou a vez, a mesa remonta e a escolha pendente some', async () => {
     const state = knownTable()
     const { user, sockets } = renderOnline()

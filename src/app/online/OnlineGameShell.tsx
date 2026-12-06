@@ -5,7 +5,7 @@
 import { type ReactNode } from 'react'
 import { TEXT } from '../../i18n/pt-BR'
 import { EventList } from '../components/EventLog'
-import { Scoreboard } from '../components/Scoreboard'
+import { ScoreboardSection } from '../components/ScoreboardSection'
 import { useGame } from '../game-context'
 import { playerName } from '../players'
 import { GameOverScreen } from '../screens/GameOverScreen'
@@ -92,7 +92,7 @@ function LookWaitingScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-5 px-4 py-8 text-center">
-      <h1 className="text-3xl font-extrabold sm:text-4xl">{TEXT.look.title}</h1>
+      <h1 className="font-display text-3xl font-extrabold sm:text-4xl">{TEXT.look.title}</h1>
       <p className="text-lg text-cream-muted">{TEXT.look.waiting}</p>
       {pendingNames.length > 0 && (
         <p className="text-lg text-cream-muted">
@@ -113,9 +113,7 @@ function LookWaitingScreen() {
         </h2>
         <EventList events={table.log} players={table.players} limit={5} />
       </section>
-      <div className="w-full">
-        <Scoreboard />
-      </div>
+      <ScoreboardSection />
     </div>
   )
 }
@@ -126,7 +124,7 @@ function RoundOverScreen({ onReveal }: { onReveal: () => void }) {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-5 px-4 py-8 text-center">
-      <h1 className="text-3xl font-extrabold sm:text-4xl">{TEXT.pass.roundOver(table.round)}</h1>
+      <h1 className="font-display text-3xl font-extrabold sm:text-4xl">{TEXT.pass.roundOver(table.round)}</h1>
       <p className="text-lg text-cream-muted">{TEXT.online.status.roundOverHint}</p>
       <button type="button" className="btn btn-primary px-8 text-xl" onClick={onReveal}>
         {TEXT.pass.reveal}
@@ -137,9 +135,7 @@ function RoundOverScreen({ onReveal }: { onReveal: () => void }) {
         </h2>
         <EventList events={table.log} players={table.players} limit={3} />
       </section>
-      <div className="w-full">
-        <Scoreboard />
-      </div>
+      <ScoreboardSection />
     </div>
   )
 }
@@ -151,12 +147,10 @@ function GameOverWaitingScreen({ onLeave }: { onLeave: () => void }) {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-5 px-4 py-8 text-center">
-      <h1 className="text-3xl font-extrabold sm:text-4xl">{TEXT.gameOver.title}</h1>
+      <h1 className="font-display text-3xl font-extrabold sm:text-4xl">{TEXT.gameOver.title}</h1>
       {winner && <p className="text-2xl font-bold text-gold">{TEXT.gameOver.wins(winner)}</p>}
       <p className="text-lg text-cream-muted">{TEXT.online.gameOver.waiting}</p>
-      <div className="w-full">
-        <Scoreboard />
-      </div>
+      <ScoreboardSection />
       <button type="button" className="btn btn-quiet" onClick={onLeave}>
         {TEXT.online.room.leave}
       </button>

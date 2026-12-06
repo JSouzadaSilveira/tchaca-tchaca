@@ -12,7 +12,7 @@ export function RoundSummaryScreen() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 px-4 py-6">
       <header className="text-center">
-        <h1 className="text-3xl font-extrabold">{TEXT.summary.title(result.round)}</h1>
+        <h1 className="font-display text-3xl font-extrabold">{TEXT.summary.title(result.round)}</h1>
         <p className="mt-1 text-cream-muted">
           {TEXT.summary.caller(playerName(table.players, result.callerId))}
         </p>

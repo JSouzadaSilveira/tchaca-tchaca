@@ -36,7 +36,19 @@ export function Countdown({ deadline }: { deadline: TurnDeadline | null }) {
 
   if (!deadline) return null
   const left = Math.max(0, restante(deadline) - decorrido)
-  if (left <= 0) return null
+  // Zerou: em vez de sumir em silêncio, o esgotamento fica anunciado até o
+  // próximo sync trocar o prazo (o pulo em si continua chegando pelo sync).
+  if (left <= 0) {
+    return (
+      <p
+        className="danger-pulse text-sm font-semibold text-danger"
+        role="status"
+        aria-live="polite"
+      >
+        {TEXT.table.timeExpired}
+      </p>
+    )
+  }
   return (
     <p className="text-sm font-semibold text-cream-muted" role="timer" aria-live="off">
       {TEXT.table.timeLeft(left)}

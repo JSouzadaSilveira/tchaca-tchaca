@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import App from '../../App'
 import { openedRound, playRound } from '../../engine/__tests__/helpers'
 import { TEXT } from '../../i18n/pt-BR'
 import { beforeRoundEnd, facesOnScreen, renderShell } from './fixtures'
+
+// O setup agora lembra os defaults no aparelho: cada teste começa do zero.
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
 
 describe('fim de rodada', () => {
   it('o resultado só aparece depois de confirmar, e então mostra todas as cartas', async () => {
@@ -54,7 +60,45 @@ describe('fim de rodada', () => {
     await user.click(screen.getByRole('button', { name: TEXT.pass.reveal }))
     expect(screen.getByText(TEXT.gameOver.wins('Jogador 1'))).toBeInTheDocument()
 
+    // O vencedor abre a classificação com a marca; empate entre perdedores
+    // (Jogador 3 e 4, com 9) resolve pela ordem da mesa, estável.
+    const standings = screen.getByLabelText(TEXT.gameOver.standings)
+    const rows = within(standings).getAllByRole('listitem')
+    expect(rows).toHaveLength(4)
+    expect(rows[0]).toHaveTextContent('Jogador 1')
+    expect(within(rows[0]).getByText(TEXT.gameOver.badge)).toBeInTheDocument()
+    expect(rows[1]).toHaveTextContent('Jogador 3')
+    expect(rows[2]).toHaveTextContent('Jogador 4')
+    expect(rows[3]).toHaveTextContent('Jogador 2')
+
     await user.click(screen.getByRole('button', { name: TEXT.gameOver.again }))
+    expect(onRestart).toHaveBeenCalledTimes(1)
+  })
+
+  it('o botão de encerrar no cabeçalho pede confirmação e só aí volta ao setup', async () => {
+    const state = beforeRoundEnd()
+    const last = state.players[state.actorIndex]
+    const { user, onRestart } = renderShell(state)
+    await user.click(screen.getByRole('button', { name: `Sou ${last.name}` }))
+
+    await user.click(screen.getByRole('button', { name: TEXT.confirm.endGameTitle }))
+    const dialog = screen.getByRole('dialog', { name: TEXT.confirm.endGameTitle })
+    // O aviso diz que a partida não fica guardada.
+    expect(within(dialog).getByText(TEXT.confirm.endGameText)).toBeInTheDocument()
+
+    // Cancelar fica na partida.
+    await user.click(within(dialog).getByRole('button', { name: TEXT.table.cancel }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onRestart).not.toHaveBeenCalled()
+
+    // Confirmar sai de vez.
+    await user.click(screen.getByRole('button', { name: TEXT.confirm.endGameTitle }))
+    await user.click(
+      within(screen.getByRole('dialog', { name: TEXT.confirm.endGameTitle })).getByRole(
+        'button',
+        { name: TEXT.confirm.endGameConfirm },
+      ),
+    )
     expect(onRestart).toHaveBeenCalledTimes(1)
   })
 })
@@ -135,5 +179,23 @@ describe('tela de configuração', () => {
 
     await user.click(screen.getByRole('button', { name: TEXT.rules.close }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('os nomes e o limite da última partida voltam preenchidos depois de recarregar', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<App />)
+    await user.clear(screen.getByLabelText('Jogador 1'))
+    await user.type(screen.getByLabelText('Jogador 1'), 'Ana')
+    await user.clear(screen.getByLabelText('Jogador 2'))
+    await user.type(screen.getByLabelText('Jogador 2'), 'Bia')
+    await user.click(screen.getByRole('button', { name: '25' }))
+    await user.click(screen.getByRole('button', { name: TEXT.setup.start }))
+    unmount()
+
+    // Uma montagem nova simula o recarregar da página.
+    render(<App />)
+    expect(screen.getByLabelText('Jogador 1')).toHaveValue('Ana')
+    expect(screen.getByLabelText('Jogador 2')).toHaveValue('Bia')
+    expect(screen.getByRole('button', { name: '25' })).toHaveAttribute('aria-pressed', 'true')
   })
 })

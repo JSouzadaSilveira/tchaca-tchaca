@@ -8,8 +8,8 @@ import { playerName } from '../players'
 interface EventListProps {
   events: readonly PublicEvent[]
   players: readonly { id: string; name: string }[]
-  /** Quantas jogadas mais recentes mostrar. */
-  limit: number
+  /** Quantas jogadas mais recentes mostrar; de fora, mostra todas. */
+  limit?: number
 }
 
 export function EventList({ events, players, limit }: EventListProps) {
@@ -19,7 +19,7 @@ export function EventList({ events, players, limit }: EventListProps) {
   }
 
   // Mais recente primeiro.
-  const recent = lines.slice(-limit).reverse()
+  const recent = (limit === undefined ? [...lines] : lines.slice(-limit)).reverse()
   return (
     <ol className="space-y-1 text-sm text-cream-muted">
       {recent.map((line, index) => (
@@ -29,15 +29,16 @@ export function EventList({ events, players, limit }: EventListProps) {
   )
 }
 
-export function EventLog({ limit = 8 }: { limit?: number }) {
+export function EventLog() {
   const { table } = useGame()
   return (
     <details className="panel">
       <summary className="cursor-pointer text-sm font-semibold text-cream">
         {TEXT.log.title}
       </summary>
-      <div className="mt-2">
-        <EventList events={table.log} players={table.players} limit={limit} />
+      {/* Aberto, o histórico inteiro fica acessível: rolagem em vez de teto. */}
+      <div className="mt-2 max-h-72 overflow-y-auto">
+        <EventList events={table.log} players={table.players} />
       </div>
     </details>
   )

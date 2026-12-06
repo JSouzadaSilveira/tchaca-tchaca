@@ -66,7 +66,7 @@ export function player(id: string, name: string, connected = true): RoomPlayerVi
 }
 
 export function roomOf(code: string, players: RoomPlayerView[]): RoomView {
-  return { code, hostId: players[0]?.id ?? '', turnSeconds: 30, players }
+  return { code, hostId: players[0]?.id ?? '', scoreLimit: 50, turnSeconds: 30, players }
 }
 
 /** O par público/privado que o servidor manda para `playerId` numa partida real. */

@@ -1,7 +1,13 @@
+/* A fonte display vem empacotada no projeto: zero request externo em runtime,
+   funciona offline. O corpo de texto e os números seguem na pilha do sistema. */
+@import '@fontsource-variable/bricolage-grotesque';
 @import 'tailwindcss';
 
 /* Cores do tema. Cada variável vira um utilitário: bg-felt, text-cream etc. */
 @theme {
+  /* Utilitário font-display: títulos de tela, código da sala, momentos de destaque. */
+  --font-display:
+    'Bricolage Grotesque Variable', ui-rounded, system-ui, sans-serif;
   --color-felt: #0e5c46;
   --color-felt-light: #157357;
   --color-felt-dark: #083d2f;
@@ -81,4 +87,102 @@ body {
 /* Painéis semitransparentes sobre o feltro. */
 .panel {
   @apply rounded-2xl bg-felt-deep/60 p-4 ring ring-white/10;
+}
+
+/* Catálogo de movimento (fechado): quatro animações, cada uma responde a um
+   evento do jogo. Nada fora desta lista entra no código, e todas morrem no
+   reduced-motion acima.
+   1. deal-in: a carta virada e o novo topo do descarte entram;
+   2. turn-pulse: o chip do jogador da vez pulsa uma vez quando a vez muda;
+   3. delta-rise: no fim da rodada, o +N sobe e aparece uma vez;
+   4. danger-pulse: o pulso do "Tempo esgotado". */
+@keyframes tchaca-deal-in {
+  from {
+    transform: scale(0.9) rotate(-3deg);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+@keyframes tchaca-turn-pulse {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes tchaca-delta-rise {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes tchaca-danger-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.deal-in {
+  animation: tchaca-deal-in 180ms ease-out;
+}
+.turn-pulse {
+  animation: tchaca-turn-pulse 400ms ease-out;
+}
+.delta-rise {
+  animation: tchaca-delta-rise 500ms ease-out;
+}
+.danger-pulse {
+  animation: tchaca-danger-pulse 900ms ease-in-out infinite;
+}
+
+/* A trama de losangos do verso da carta, reaparecida discretíssima — o
+   vocabulário de textura do jogo, sem imagem nenhuma. */
+.trama {
+  background-image:
+    linear-gradient(
+      45deg,
+      rgb(255 255 255 / 0.06) 25%,
+      transparent 25%,
+      transparent 75%,
+      rgb(255 255 255 / 0.06) 75%
+    ),
+    linear-gradient(
+      45deg,
+      rgb(255 255 255 / 0.06) 25%,
+      transparent 25%,
+      transparent 75%,
+      rgb(255 255 255 / 0.06) 75%
+    );
+  background-size: 10px 10px;
+  background-position:
+    0 0,
+    5px 5px;
+}
+
+/* Quem pede menos movimento no sistema recebe menos movimento: nenhuma
+   transição nem animação roda. É também a salvaguarda do catálogo de
+   movimento dirigido — nada fora dele, e tudo morre aqui. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

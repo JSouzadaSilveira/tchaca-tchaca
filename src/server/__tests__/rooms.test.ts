@@ -133,6 +133,20 @@ describe('lobby', () => {
     expect(store.rooms().map((room) => room.scoreLimit)).toEqual([50, 10, 50])
   })
 
+  it('o RoomView carrega o scoreLimit: quem entra sabe a regra da casa', () => {
+    const store = createRoomStore({ rng: createSeededRng(1) })
+    const host = fakeConnection()
+    store.handleMessage(host.conn, raw({ type: 'create', name: 'Ana', scoreLimit: 25 }))
+
+    const joined = host.messages().find((message) => message.type === 'joined')
+    expect(joined && joined.type === 'joined' ? joined.room.scoreLimit : undefined).toBe(25)
+
+    const guest = fakeConnection()
+    store.handleMessage(guest.conn, raw({ type: 'join', code: store.rooms()[0].code, name: 'Beto' }))
+    const sync = guest.messages().find((message) => message.type === 'sync')
+    expect(sync && sync.type === 'sync' ? sync.room.scoreLimit : undefined).toBe(25)
+  })
+
   it('centésima primeira sala fecha a conexão com 1013', () => {
     const store = createRoomStore({ rng: createSeededRng(1) })
     for (let index = 0; index < 100; index++) {

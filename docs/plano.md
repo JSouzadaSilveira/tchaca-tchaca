@@ -20,12 +20,14 @@ Protótipo jogável em `src/app/` para validar as regras em partidas reais:
 - A privacidade fica em `GameProvider` (quem está com o aparelho) e `HotSeatShell` (qual tela mostrar); fora da vez, a tela não tem nenhuma carta.
 - Todos os textos em `src/i18n/pt-BR.ts`.
 
-## Fase 3 — A definir
+## Fase 3 — Experiência e acabamento (planejada)
 
-O plano original previa uma fase entre o protótipo e o jogo online, mas o que
-exatamente ela cobre não está documentado aqui. Candidatos prováveis: polimento
-da experiência no mesmo aparelho (animações, layout responsivo, acessibilidade)
-e deploy do protótipo. **Confirme antes de trabalhar nela.**
+O plano original previa uma fase entre o protótipo e o jogo online; o
+levantamento e o roteiro dela estão em [`plano-ui-ux.md`](./plano-ui-ux.md):
+placar contínuo responsivo (com botão no celular), mesa para telas grandes,
+criação de partida partindo da identificação do jogador e o polimento visual —
+tipografia própria, movimento dirigido e acessibilidade — sem perder a cara de
+jogo de mesa que a identidade atual já tem.
 
 ## Fase 4 — Jogo online com servidor autoritativo (em implementação)
 

@@ -16,7 +16,9 @@ import {
   type Phase,
   type PlayerState,
   type RoundOutcome,
+  type RoundRecord,
   type RoundRow,
+  type RoundScoreRow,
 } from './types'
 
 /** Quantos eventos públicos o histórico guarda. */
@@ -148,6 +150,7 @@ export function createGame(config: GameConfig, rng: Rng = Math.random): GameStat
     setupDone: [],
     log: [],
     roundResult: null,
+    history: [],
     winnerIds: [],
   }
   startRound(state, firstPlayerIndex)
@@ -246,6 +249,10 @@ function draft(state: GameState): GameState {
     setupPeeksLeft: [...state.setupPeeksLeft],
     setupDone: [...state.setupDone],
     log: [...state.log],
+    // O array precisa ser próprio: o `endRound` não pode mexer no histórico
+    // que o estado anterior ainda referencia. As linhas de dentro nunca
+    // mudam depois de criadas, então a cópia rasa do array basta.
+    history: [...state.history],
   }
 }
 
@@ -386,6 +393,17 @@ function endRound(state: GameState): void {
     tiebreak: limitReached && leaders.length > 1,
   }
   state.roundResult = roundResult
+  // O histórico é a rodada sem as cartas: sobra o que é público por definição.
+  // Array novo, nunca push: o estado anterior ainda referencia o array antigo.
+  const record: RoundRecord = {
+    round: state.round,
+    callerId,
+    rows: rows.map(
+      ({ hand: _hand, ...scoreRow }: RoundRow): RoundScoreRow => scoreRow,
+    ),
+    tiebreak: roundResult.tiebreak,
+  }
+  state.history = [...state.history, record]
   state.tchaca = null
   state.flipped = null
   if (limitReached && leaders.length === 1) {

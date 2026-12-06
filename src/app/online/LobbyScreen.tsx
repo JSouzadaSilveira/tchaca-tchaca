@@ -2,20 +2,17 @@
 // O nome sugerido vem da sessão anterior, guardada no aparelho.
 import { useState } from 'react'
 import { GAME_NAME, TEXT } from '../../i18n/pt-BR'
+import { Segmented, inputClass } from '../components/form'
 import { useOnline } from './online-context'
 import { loadSession } from './session'
-
-const inputClass =
-  'rounded-lg bg-white/10 px-3 py-2 text-base text-cream ring ring-white/15 focus:ring-2 focus:ring-gold focus:outline-none'
 
 /** Presets de tempo por turno, em segundos; 0 é a opção "sem limite". */
 const TURN_OPTIONS = [15, 30, 60, 0]
 const DEFAULT_TURN_SECONDS = 30
 
-/** Estilo dos botões que funcionam como opções (só uma fica escolhida). */
-function segmented(active: boolean): string {
-  return `min-h-12 cursor-pointer rounded-xl px-4 py-2 font-semibold transition duration-150 active:scale-95 ${active ? 'bg-gold text-card-ink' : 'bg-white/10 text-cream hover:bg-white/20'}`
-}
+/** Presets de pontuação-limite; os mesmos do setup local. */
+const LIMIT_OPTIONS = [25, 50, 100]
+const DEFAULT_SCORE_LIMIT = 50
 
 interface LobbyScreenProps {
   /** Volta ao modo local. */
@@ -29,6 +26,8 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
   const [turnChoice, setTurnChoice] = useState(DEFAULT_TURN_SECONDS)
   // O "outro valor" só vale enquanto o campo estiver preenchido.
   const [customTurn, setCustomTurn] = useState('')
+  const [limitChoice, setLimitChoice] = useState(DEFAULT_SCORE_LIMIT)
+  const [customLimit, setCustomLimit] = useState('')
 
   const nameBlank = name.trim() === ''
   const codeBlank = code.trim() === ''
@@ -39,11 +38,15 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
   const turnSeconds = usingCustomTurn ? Number(customTurn) : turnChoice
   const turnInvalid = !Number.isInteger(turnSeconds) || turnSeconds < 0
 
+  const usingCustomLimit = customLimit.trim() !== ''
+  const scoreLimit = usingCustomLimit ? Number(customLimit) : limitChoice
+  const limitInvalid = !Number.isInteger(scoreLimit) || scoreLimit < 1
+
   const create = () => {
-    if (nameBlank || turnInvalid || offline) return
+    if (nameBlank || turnInvalid || limitInvalid || offline) return
     // Uma tentativa nova não deve mostrar a recusa da anterior.
     dismissError()
-    send({ type: 'create', name: name.trim(), turnSeconds })
+    send({ type: 'create', name: name.trim(), scoreLimit, turnSeconds })
   }
 
   const join = () => {
@@ -57,7 +60,7 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-5 px-4 py-8">
       <header className="text-center">
-        <h1 className="text-4xl font-extrabold tracking-tight">{GAME_NAME}</h1>
+        <h1 className="font-display text-4xl font-extrabold tracking-tight">{GAME_NAME}</h1>
         <p className="mt-2 text-cream-muted">{TEXT.online.lobby.intro}</p>
       </header>
 
@@ -80,22 +83,19 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
         )}
 
         <h2 className="font-bold">{TEXT.online.lobby.turnTime}</h2>
-        <div className="grid grid-cols-4 gap-2" role="group" aria-label={TEXT.online.lobby.turnTime}>
-          {TURN_OPTIONS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={!usingCustomTurn && option === turnChoice}
-              className={segmented(!usingCustomTurn && option === turnChoice)}
-              onClick={() => {
-                setTurnChoice(option)
-                setCustomTurn('')
-              }}
-            >
-              {option === 0 ? TEXT.online.lobby.turnUnlimited : option}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={TEXT.online.lobby.turnTime}
+          value={usingCustomTurn ? null : turnChoice}
+          columns={4}
+          options={TURN_OPTIONS.map((option) => ({
+            value: option,
+            label: option === 0 ? TEXT.online.lobby.turnUnlimited : String(option),
+          }))}
+          onChange={(option) => {
+            setTurnChoice(option)
+            setCustomTurn('')
+          }}
+        />
         <label className="flex items-center gap-3 text-sm text-cream-muted">
           <span>{TEXT.online.lobby.customTurnTime}</span>
           <input
@@ -116,10 +116,39 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
           </p>
         )}
 
+        <h2 className="font-bold">{TEXT.setup.scoreLimit}</h2>
+        <Segmented
+          label={TEXT.setup.scoreLimit}
+          value={usingCustomLimit ? null : limitChoice}
+          options={LIMIT_OPTIONS.map((option) => ({ value: option, label: String(option) }))}
+          onChange={(option) => {
+            setLimitChoice(option)
+            setCustomLimit('')
+          }}
+        />
+        <label className="flex items-center gap-3 text-sm text-cream-muted">
+          <span>{TEXT.setup.customLimit}</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            value={customLimit}
+            aria-label={TEXT.setup.customLimit}
+            onChange={(event) => setCustomLimit(event.target.value)}
+            className={`${inputClass} w-24`}
+          />
+        </label>
+        <p className="text-xs text-cream-muted">{TEXT.setup.scoreLimitHint}</p>
+        {limitInvalid && (
+          <p role="alert" className="text-sm text-danger">
+            {TEXT.setup.limitInvalid}
+          </p>
+        )}
+
         <button
           type="button"
           className="btn btn-primary text-lg"
-          disabled={nameBlank || turnInvalid || offline}
+          disabled={nameBlank || turnInvalid || limitInvalid || offline}
           onClick={create}
         >
           {TEXT.online.lobby.create}

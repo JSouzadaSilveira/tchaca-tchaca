@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { TEXT } from '../../i18n/pt-BR'
@@ -15,9 +15,9 @@ describe('lobby online', () => {
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
 
-    // O padrão de tempo por turno vai junto no create.
+    // O padrão de tempo por turno e o de pontuação-limite vão juntos no create.
     expect(sockets[0].sentPayloads()).toEqual([
-      { type: 'create', name: 'Ana', turnSeconds: 30 },
+      { type: 'create', name: 'Ana', scoreLimit: 50, turnSeconds: 30 },
     ])
 
     serverPush(sockets[0], {
@@ -83,15 +83,35 @@ describe('lobby online', () => {
     await user.click(screen.getByRole('button', { name: '15' }))
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
     expect(sockets[0].sentPayloads()).toEqual([
-      { type: 'create', name: 'Ana', turnSeconds: 15 },
+      { type: 'create', name: 'Ana', scoreLimit: 50, turnSeconds: 15 },
     ])
 
     // "Sem limite" manda zero.
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.turnUnlimited }))
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
     expect(sockets[0].sentPayloads()).toEqual([
-      { type: 'create', name: 'Ana', turnSeconds: 15 },
-      { type: 'create', name: 'Ana', turnSeconds: 0 },
+      { type: 'create', name: 'Ana', scoreLimit: 50, turnSeconds: 15 },
+      { type: 'create', name: 'Ana', scoreLimit: 50, turnSeconds: 0 },
+    ])
+  })
+
+  it('o limite de pontos escolhido vai no create', async () => {
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+    // Preset de 25 pontos.
+    await user.click(screen.getByRole('button', { name: '25' }))
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+    expect(sockets[0].sentPayloads()).toEqual([
+      { type: 'create', name: 'Ana', scoreLimit: 25, turnSeconds: 30 },
+    ])
+
+    // Outro preset; o "outro valor" digitado já é coberto pelos testes do setup.
+    await user.click(screen.getByRole('button', { name: '100' }))
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+    expect(sockets[0].sentPayloads()).toEqual([
+      { type: 'create', name: 'Ana', scoreLimit: 25, turnSeconds: 30 },
+      { type: 'create', name: 'Ana', scoreLimit: 100, turnSeconds: 30 },
     ])
   })
 
@@ -132,6 +152,50 @@ describe('lobby online', () => {
     // O aviso sai da tela quando dispensado.
     await user.click(screen.getByRole('button', { name: TEXT.rules.close }))
     expect(screen.queryByText(TEXT.online.errors['room-not-found'])).toBeNull()
+  })
+
+  it('sair e encerrar a sala pedem confirmação; só o confirmar manda mensagem', async () => {
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+    serverPush(sockets[0], {
+      type: 'joined',
+      playerId: 'p1',
+      token: 'token-1',
+      room: roomOf('ABCD', [player('p1', 'Ana')]),
+    })
+
+    // Sair: cancelar não manda nada.
+    await user.click(screen.getByRole('button', { name: TEXT.online.room.leave }))
+    await user.click(
+      within(screen.getByRole('dialog', { name: TEXT.confirm.leaveRoomTitle })).getByRole(
+        'button',
+        { name: TEXT.table.cancel },
+      ),
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(sockets[0].sentPayloads()).toHaveLength(1) // só o create
+
+    // Encerrar para todos: cancelar idem…
+    await user.click(screen.getByRole('button', { name: TEXT.online.room.closeRoom }))
+    await user.click(
+      within(screen.getByRole('dialog', { name: TEXT.confirm.closeRoomTitle })).getByRole(
+        'button',
+        { name: TEXT.table.cancel },
+      ),
+    )
+    expect(sockets[0].sentPayloads()).toHaveLength(1)
+
+    // …e confirmar manda o encerramento, que acaba a sala de todo mundo.
+    await user.click(screen.getByRole('button', { name: TEXT.online.room.closeRoom }))
+    await user.click(
+      within(screen.getByRole('dialog', { name: TEXT.confirm.closeRoomTitle })).getByRole(
+        'button',
+        { name: TEXT.confirm.closeRoomConfirm },
+      ),
+    )
+    expect(sockets[0].sentPayloads().slice(-1)).toEqual([{ type: 'close-room' }])
   })
 
   it('o botão de jogar online aparece na tela de configuração quando há modo online', async () => {

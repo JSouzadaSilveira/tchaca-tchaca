@@ -23,7 +23,12 @@ describe('montagem dupla do StrictMode', () => {
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
 
     // A mensagem saiu pelo socket vivo — não ficou presa na fila do outbox.
-    expect(sockets[1].sentPayloads()).toContainEqual({ type: 'create', name: 'Ana', turnSeconds: 30 })
+    expect(sockets[1].sentPayloads()).toContainEqual({
+      type: 'create',
+      name: 'Ana',
+      scoreLimit: 50,
+      turnSeconds: 30,
+    })
     // E o close velho não agendou reconexão extra.
     expect(sockets).toHaveLength(2)
   })

@@ -5,14 +5,22 @@
 import { useState } from 'react'
 import { TEXT } from '../../i18n/pt-BR'
 import { CardFace } from '../components/Card'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { GameHeader } from '../components/GameHeader'
 import { Hand } from '../components/Hand'
 import { RulesModal } from '../components/RulesModal'
+import { ScoreboardSection } from '../components/ScoreboardSection'
 import { useGame } from '../game-context'
 
-export function LookScreen() {
+interface LookScreenProps {
+  /** Presente só no modo local: encerrar a partida volta ao setup (confirmado). */
+  onExitGame?: () => void
+}
+
+export function LookScreen({ onExitGame }: LookScreenProps) {
   const { view, table, send } = useGame()
   const [rulesOpen, setRulesOpen] = useState(false)
+  const [exitOpen, setExitOpen] = useState(false)
 
   if (!view || !table.look) return null
 
@@ -27,10 +35,17 @@ export function LookScreen() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 px-4 py-5">
-      <GameHeader round={view.round} onOpenRules={() => setRulesOpen(true)} />
+      <GameHeader
+        round={view.round}
+        onOpenRules={() => setRulesOpen(true)}
+        onExitGame={onExitGame ? () => setExitOpen(true) : undefined}
+      />
+
+      {/* O placar acompanha desde a olhada: numa partida nova, o sheet mostra os zeros e o limite. */}
+      <ScoreboardSection />
 
       <section className="panel flex flex-col items-center gap-2 text-center">
-        <h2 className="text-2xl font-extrabold">{TEXT.look.title}</h2>
+        <h2 className="font-display text-2xl font-extrabold">{TEXT.look.title}</h2>
         <p className="text-sm text-cream-muted">{TEXT.look.intro}</p>
         <p className="text-sm font-semibold">
           {TEXT.pass.lookProgress(
@@ -76,6 +91,15 @@ export function LookScreen() {
       )}
 
       {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
+      {exitOpen && onExitGame && (
+        <ConfirmDialog
+          title={TEXT.confirm.endGameTitle}
+          description={TEXT.confirm.endGameText}
+          confirmLabel={TEXT.confirm.endGameConfirm}
+          onConfirm={onExitGame}
+          onCancel={() => setExitOpen(false)}
+        />
+      )}
     </div>
   )
 }

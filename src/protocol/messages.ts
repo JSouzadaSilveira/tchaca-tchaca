@@ -17,6 +17,8 @@ export interface RoomView {
   code: string
   hostId: string
   players: RoomPlayerView[]
+  /** Limite de pontos da partida da sala: a regra da casa, visível antes de começar. */
+  scoreLimit: number
   /** Tempo por turno da sala, em segundos; 0 é sem limite. */
   turnSeconds: number
 }

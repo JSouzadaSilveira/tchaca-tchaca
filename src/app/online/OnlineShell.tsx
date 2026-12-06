@@ -23,23 +23,28 @@ export function OnlineShell({ onExit }: OnlineShellProps) {
 
   return (
     <>
-      {/* A recusa do servidor aparece em qualquer tela: vale no lobby e na mesa. */}
+      {/* A recusa do servidor aparece em qualquer tela: flutuante (rodapé no
+          celular, canto superior direito no desktop), para não empurrar o
+          conteúdo da mesa nem cobrir o cabeçalho. */}
       {error && (
-        <div
-          role="alert"
-          className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-danger px-4 py-2 text-sm font-semibold"
-        >
-          <span>{TEXT.online.errors[error]}</span>
-          <button
-            type="button"
-            className="cursor-pointer rounded px-2 py-1 font-bold text-cream underline"
-            onClick={dismissError}
+        <div className="fixed inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:bottom-auto sm:top-3 sm:right-3 sm:w-96">
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-3 rounded-xl bg-danger px-4 py-3 text-sm font-semibold shadow-lg"
           >
-            {TEXT.rules.close}
-          </button>
+            <span>{TEXT.online.errors[error]}</span>
+            <button
+              type="button"
+              className="cursor-pointer rounded px-2 py-1 font-bold text-cream underline"
+              onClick={dismissError}
+            >
+              {TEXT.rules.close}
+            </button>
+          </div>
         </div>
       )}
-      {screen}
+      {/* Landmark único: o conteúdo do jogo é o main da página. */}
+      <main>{screen}</main>
     </>
   )
 }

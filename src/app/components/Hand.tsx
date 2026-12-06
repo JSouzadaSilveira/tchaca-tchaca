@@ -14,9 +14,10 @@ interface HandProps {
 
 export function Hand({ hand, mode, onSelect }: HandProps) {
   return (
-    // Largura máxima para as cartas não ficarem gigantes em tela larga.
+    // Largura máxima para as cartas não ficarem gigantes em tela larga —
+    // mas em xl a mesa tem espaço de sobra: pode crescer um pouco de novo.
     <div
-      className="mx-auto grid w-full max-w-[400px] grid-cols-2 gap-3 lg:max-w-[340px]"
+      className="mx-auto grid w-full max-w-[400px] grid-cols-2 gap-3 lg:max-w-[340px] xl:max-w-[400px]"
       role="group"
       aria-label={TEXT.table.yourHand}
     >

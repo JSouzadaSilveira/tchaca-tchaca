@@ -32,8 +32,10 @@ export {
   type PublicEvent,
   type Rank,
   type RoundOutcome,
+  type RoundRecord,
   type RoundResult,
   type RoundRow,
+  type RoundScoreRow,
   type Suit,
   type TchacaState,
 } from './types'

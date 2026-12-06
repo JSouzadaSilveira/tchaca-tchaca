@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { MAX_PLAYERS, MIN_PLAYERS, type GameConfig } from '../../engine'
 import { GAME_NAME, TEXT } from '../../i18n/pt-BR'
+import { Segmented, inputClass } from '../components/form'
 import { RulesModal } from '../components/RulesModal'
 
 const PLAYER_COUNTS = Array.from(
@@ -30,14 +31,6 @@ function padNames(names: string[]): string[] {
     (_, index) => names[index] ?? TEXT.setup.defaultName(index + 1),
   )
 }
-
-/** Estilo dos botões que funcionam como opções (só uma fica escolhida). */
-function segmented(active: boolean): string {
-  return `min-h-12 cursor-pointer rounded-xl px-4 py-2 font-semibold transition duration-150 active:scale-95 ${active ? 'bg-gold text-card-ink' : 'bg-white/10 text-cream hover:bg-white/20'}`
-}
-
-const inputClass =
-  'rounded-lg bg-white/10 px-3 py-2 text-base text-cream ring ring-white/15 focus:ring-2 focus:ring-gold focus:outline-none'
 
 export function SetupScreen({ defaults, onStart, onOnline }: SetupScreenProps) {
   const [count, setCount] = useState(
@@ -72,25 +65,18 @@ export function SetupScreen({ defaults, onStart, onOnline }: SetupScreenProps) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-5 px-4 py-8">
       <header className="text-center">
-        <h1 className="text-4xl font-extrabold tracking-tight">{GAME_NAME}</h1>
+        <h1 className="font-display text-4xl font-extrabold tracking-tight">{GAME_NAME}</h1>
         <p className="mt-2 text-cream-muted">{TEXT.setup.intro}</p>
       </header>
 
       <section className="panel flex flex-col gap-2">
         <h2 className="font-bold">{TEXT.setup.playerCount}</h2>
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label={TEXT.setup.playerCount}>
-          {PLAYER_COUNTS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={option === count}
-              className={segmented(option === count)}
-              onClick={() => setCount(option)}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={TEXT.setup.playerCount}
+          value={count}
+          options={PLAYER_COUNTS.map((option) => ({ value: option, label: String(option) }))}
+          onChange={setCount}
+        />
       </section>
 
       <section className="panel flex flex-col gap-2">
@@ -126,22 +112,16 @@ export function SetupScreen({ defaults, onStart, onOnline }: SetupScreenProps) {
 
       <section className="panel flex flex-col gap-2">
         <h2 className="font-bold">{TEXT.setup.scoreLimit}</h2>
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label={TEXT.setup.scoreLimit}>
-          {LIMIT_OPTIONS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={!usingCustomLimit && option === limitChoice}
-              className={segmented(!usingCustomLimit && option === limitChoice)}
-              onClick={() => {
-                setLimitChoice(option)
-                setCustomLimit('')
-              }}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
+        {/* Enquanto o "outro valor" está preenchido, nenhum preset fica escolhido. */}
+        <Segmented
+          label={TEXT.setup.scoreLimit}
+          value={usingCustomLimit ? null : limitChoice}
+          options={LIMIT_OPTIONS.map((option) => ({ value: option, label: String(option) }))}
+          onChange={(option) => {
+            setLimitChoice(option)
+            setCustomLimit('')
+          }}
+        />
         <label className="flex items-center gap-3 text-sm text-cream-muted">
           <span>{TEXT.setup.customLimit}</span>
           <input

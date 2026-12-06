@@ -19,21 +19,27 @@ export function HotSeatShell({ onRestart }: HotSeatShellProps) {
   const { view, table, resultOpen } = useGame()
 
   const finished = table.phase === 'round-over' || table.phase === 'game-over'
-  if (finished) {
-    if (!resultOpen) return <PassDeviceScreen />
-    return table.phase === 'game-over' ? (
-      <GameOverScreen onRestart={onRestart} />
-    ) : (
-      <RoundSummaryScreen />
-    )
-  }
-
-  if (!view) return <PassDeviceScreen />
-
-  // A olhada inicial tem tela própria, para não parecer um turno.
-  if (view.phase === 'setup') return <LookScreen />
-
-  // A fase como chave remonta a mesa a cada mudança, o que limpa as escolhas
-  // do turno (carta sendo escolhida, confirmação do tchaca-tchaca).
-  return <TableScreen key={view.phase} />
+  return (
+    // Landmark único: o conteúdo do jogo é o main da página.
+    <main>
+      {finished ? (
+        !resultOpen ? (
+          <PassDeviceScreen />
+        ) : table.phase === 'game-over' ? (
+          <GameOverScreen onRestart={onRestart} />
+        ) : (
+          <RoundSummaryScreen />
+        )
+      ) : !view ? (
+        <PassDeviceScreen />
+      ) : view.phase === 'setup' ? (
+        // A olhada inicial tem tela própria, para não parecer um turno.
+        <LookScreen onExitGame={onRestart} />
+      ) : (
+        // A fase como chave remonta a mesa a cada mudança, o que limpa as escolhas
+        // do turno (carta sendo escolhida, confirmação do tchaca-tchaca).
+        <TableScreen key={view.phase} onExitGame={onRestart} />
+      )}
+    </main>
+  )
 }

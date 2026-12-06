@@ -8,6 +8,7 @@ import { Countdown } from '../components/Countdown'
 import { GameHeader } from '../components/GameHeader'
 import { Hand } from '../components/Hand'
 import { RulesModal } from '../components/RulesModal'
+import { ScoreboardSection } from '../components/ScoreboardSection'
 import { useGame } from '../game-context'
 
 export function LookScreenOnline() {
@@ -31,8 +32,11 @@ export function LookScreenOnline() {
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 px-4 py-5">
       <GameHeader round={view.round} onOpenRules={() => setRulesOpen(true)} />
 
+      {/* O placar acompanha desde a olhada: numa partida nova, o sheet mostra os zeros e o limite. */}
+      <ScoreboardSection />
+
       <section className="panel flex flex-col items-center gap-2 text-center">
-        <h2 className="text-2xl font-extrabold">{TEXT.look.title}</h2>
+        <h2 className="font-display text-2xl font-extrabold">{TEXT.look.title}</h2>
         <p className="text-sm text-cream-muted">{TEXT.look.intro}</p>
         <p className="text-sm font-semibold">
           {TEXT.pass.lookProgress(

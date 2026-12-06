@@ -6,6 +6,7 @@ import type {
   GameState,
   Phase,
   PublicEvent,
+  RoundRecord,
   RoundResult,
   TchacaState,
 } from './types'
@@ -49,6 +50,8 @@ export interface PublicView {
   log: PublicEvent[]
   /** Resultado da rodada, com todas as mãos reveladas. Só existe no fim da rodada. */
   roundResult: RoundResult | null
+  /** Rodadas já encerradas, sem cartas: o placar por rodada. */
+  history: RoundRecord[]
   winnerIds: string[]
 }
 
@@ -103,6 +106,7 @@ export function publicView(state: GameState): PublicView {
     tchaca: state.tchaca,
     log: state.log,
     roundResult: state.roundResult,
+    history: state.history,
     winnerIds: state.winnerIds,
   }
 }

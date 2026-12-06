@@ -1,5 +1,5 @@
 // Todos os textos do jogo, em português. A interface não tem texto fora daqui.
-import type { Card, PublicEvent, Rank, Suit } from '../engine'
+import type { Card, PublicEvent, Rank, RoundScoreRow, Suit } from '../engine'
 import type { ErrorCode } from '../protocol/messages'
 
 export const GAME_NAME = 'Tchaca Tchaca'
@@ -71,6 +71,13 @@ export function isRedSuit(suit: Suit): boolean {
 /** Posição da mão como as pessoas falam: primeira, segunda, terceira, quarta. */
 export function slotName(slot: number): string {
   return ['primeira', 'segunda', 'terceira', 'quarta'][slot] ?? `${slot + 1}ª`
+}
+
+/** O que uma linha de rodada vira quando é resumida: +N, "zerou" ou "dobrou". */
+export function deltaLabel(row: RoundScoreRow): string {
+  if (row.outcome === 'zero') return TEXT.summary.zero
+  if (row.outcome === 'double') return TEXT.summary.double
+  return TEXT.summary.earned(row.scored)
 }
 
 /**
@@ -240,6 +247,37 @@ export const TEXT = {
       `${name} pediu tchaca-tchaca. Depois da última volta, a rodada acaba.`,
     // Cronômetro do turno (só existe online; no mesmo aparelho não há relógio).
     timeLeft: (seconds: number) => `Tempo: ${seconds} s`,
+    // Online, entre a jogada e a resposta do servidor.
+    sent: 'Jogada enviada…',
+    // O cronômetro zerou: o pulo vem pelo sync, mas o esgotamento se anuncia.
+    timeExpired: 'Tempo esgotado',
+  },
+  confirm: {
+    leaveRoomTitle: 'Sair da sala',
+    leaveRoomText:
+      'Você sai da sala e libera o seu lugar. Enquanto a partida não começar, dá para voltar com o código.',
+    leaveRoomConfirm: 'Sair da sala',
+    closeRoomTitle: 'Encerrar sala para todos',
+    closeRoomText: 'A sala acaba para todo mundo, esteja a partida esperando ou em jogo. Não tem volta.',
+    closeRoomConfirm: 'Encerrar para todos',
+    endGameTitle: 'Encerrar partida',
+    endGameText:
+      'A partida no mesmo aparelho não fica guardada: ao encerrar, tudo volta para o começo.',
+    endGameConfirm: 'Encerrar partida',
+  },
+  scoreboard: {
+    // O chip vermelho de quem pediu tchaca-tchaca.
+    callerBadge: 'tchaca',
+    /** Quanto falta para a partida acabar, pela liderança (a menor soma). */
+    toLimit: (missing: number, limit: number) =>
+      missing === 1 ? `Falta 1 para ${limit}` : `Faltam ${missing} para ${limit}`,
+    // A faixa do celular é ela própria o botão do placar completo.
+    bandOpen: 'Abrir placar completo',
+    you: 'você',
+    historyTitle: 'Rodadas',
+    historyRound: (round: number) => `Rodada ${round}`,
+    historyTotal: 'Total',
+    historyEmpty: 'Nenhuma rodada terminou ainda.',
   },
   look: {
     title: 'Olhada inicial',
@@ -277,6 +315,7 @@ export const TEXT = {
   gameOver: {
     title: 'Fim de jogo',
     wins: (name: string) => `${name} venceu!`,
+    badge: 'venceu',
     lastRound: 'Como ficou a última rodada',
     standings: 'Classificação final',
     again: 'Jogar de novo',
@@ -313,6 +352,8 @@ export const TEXT = {
       codeHint: 'Quem entra de outro aparelho digita este código.',
       turnTime: (seconds: number) =>
         seconds === 0 ? 'Tempo por turno: sem limite' : `Tempo por turno: ${seconds} s`,
+      scoreLimit: (points: number) =>
+        points === 1 ? 'Partida até 1 ponto' : `Partida até ${points} pontos`,
       players: (count: number) => `Jogadores (${count})`,
       host: 'Anfitrião',
       you: 'você',
@@ -354,7 +395,7 @@ export const TEXT = {
       'not-enough-players': 'A partida precisa de mais jogadores.',
       'bad-token': 'Sua sessão não vale mais. Entre na sala de novo.',
       'not-in-room': 'Você não está mais nessa sala.',
-      'game-error': 'O servidor recusou essa jogada.',
+      'game-error': 'Sua última jogada não foi aceita. Tente de novo.',
     } as Record<ErrorCode, string>,
   },
 } as const

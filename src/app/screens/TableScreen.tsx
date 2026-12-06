@@ -4,22 +4,29 @@ import { useState } from 'react'
 import type { Action } from '../../engine'
 import { TEXT } from '../../i18n/pt-BR'
 import { ActionBar, type PendingChoice } from '../components/ActionBar'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EventLog } from '../components/EventLog'
 import { GameHeader } from '../components/GameHeader'
 import { Hand, type SelectionMode } from '../components/Hand'
 import { Opponents } from '../components/Opponents'
 import { Piles } from '../components/Piles'
 import { RulesModal } from '../components/RulesModal'
-import { Scoreboard } from '../components/Scoreboard'
+import { ScoreboardSection } from '../components/ScoreboardSection'
 import { useGame } from '../game-context'
 
 // Quem monta esta tela (HotSeatShell) usa a fase como chave, então o componente
 // é remontado a cada mudança de fase e as escolhas abaixo começam do zero.
-export function TableScreen() {
+interface TableScreenProps {
+  /** Presente só no modo local: encerrar a partida volta ao setup (confirmado). */
+  onExitGame?: () => void
+}
+
+export function TableScreen({ onExitGame }: TableScreenProps) {
   const { view, table, send, busy, turnDeadline } = useGame()
   const [pending, setPending] = useState<PendingChoice>('none')
   const [confirmingCall, setConfirmingCall] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
+  const [exitOpen, setExitOpen] = useState(false)
 
   if (!view) return null
 
@@ -47,18 +54,22 @@ export function TableScreen() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-6xl px-3 py-3 sm:px-4 sm:py-4">
-      <GameHeader round={view.round} onOpenRules={() => setRulesOpen(true)} />
+    <div className="mx-auto min-h-dvh w-full max-w-6xl px-3 py-3 sm:px-4 sm:py-4 xl:max-w-7xl">
+      <GameHeader
+        round={view.round}
+        onOpenRules={() => setRulesOpen(true)}
+        onExitGame={onExitGame ? () => setExitOpen(true) : undefined}
+      />
 
       <div className="mt-3 sm:mt-4">
-        <Scoreboard />
+        <ScoreboardSection />
       </div>
 
       {/*
         Celular: uma coluna só, na ordem adversários, centro, ações, mão, histórico.
         Tela larga: duas colunas; as ações e a mão ficam à direita, sempre à vista.
       */}
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start xl:grid-cols-[minmax(0,1fr)_460px] 2xl:grid-cols-[minmax(0,1fr)_520px]">
         <div className="contents lg:flex lg:flex-col lg:gap-4">
           <div className="order-1">
             <Opponents players={table.players} meId={me.id} />
@@ -102,6 +113,15 @@ export function TableScreen() {
       </div>
 
       {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
+      {exitOpen && onExitGame && (
+        <ConfirmDialog
+          title={TEXT.confirm.endGameTitle}
+          description={TEXT.confirm.endGameText}
+          confirmLabel={TEXT.confirm.endGameConfirm}
+          onConfirm={onExitGame}
+          onCancel={() => setExitOpen(false)}
+        />
+      )}
     </div>
   )
 }

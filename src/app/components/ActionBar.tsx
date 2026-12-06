@@ -50,6 +50,14 @@ export function ActionBar({
         </p>
       )}
 
+      {/* Online: a jogada saiu e o servidor ainda não respondeu. Dizer isso
+          vale mais que botões mortos. */}
+      {locked && (
+        <p role="status" aria-live="polite" className="text-sm font-semibold text-gold">
+          {TEXT.table.sent}
+        </p>
+      )}
+
       {waiting ? (
         <>
           <h2 className="text-lg font-bold">

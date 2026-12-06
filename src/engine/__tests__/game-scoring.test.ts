@@ -148,3 +148,46 @@ describe('desempate da partida', () => {
     expect(state.roundResult?.tiebreak).toBe(false)
   })
 })
+
+describe('histórico de rodadas', () => {
+  it('cada rodada encerrada entra no histórico, sem cartas', () => {
+    const state = playRound(openedRound([0, 5, 9, 9], 1000))
+
+    expect(state.history).toHaveLength(1)
+    const record = state.history[0]
+    expect(record.round).toBe(1)
+    // Quem está na vez quando a rodada fecha é quem pediu tchaca-tchaca.
+    expect(record.callerId).toBe('p1')
+    expect(record.tiebreak).toBe(false)
+    expect(record.rows.map((row) => row.playerId)).toEqual(['p1', 'p2', 'p3', 'p4'])
+    expect(record.rows.map((row) => row.scored)).toEqual([0, 5, 9, 9])
+    expect(record.rows.every((row) => !('hand' in row))).toBe(true)
+  })
+
+  it('o histórico cresce uma linha por rodada e os totais batem com o placar', () => {
+    let state = playRound(openedRound([0, 5, 9, 9], 1000))
+    state = playRound(nextRoundWith(state, [5, 0, 9, 9]))
+
+    expect(state.history).toHaveLength(2)
+    expect(state.history[0].rows.map((row) => row.total)).toEqual([0, 5, 9, 9])
+    // O total de cada linha da última rodada é o placar acumulado agora.
+    expect(state.history[1].rows.map((row) => row.total)).toEqual(scores(state))
+    expect(state.history[1].rows.map((row) => row.playerId)).toEqual(['p1', 'p2', 'p3', 'p4'])
+  })
+
+  it('o desempate fica marcado no histórico', () => {
+    const state = playRound(openedRound([0, 0, 12, 9], 10))
+
+    expect(state.history[0].tiebreak).toBe(true)
+  })
+
+  it('next-round preserva o histórico', () => {
+    const round1 = playRound(openedRound([0, 5, 9, 9], 1000))
+    const next: GameState = applyAction(round1, { type: 'next-round' }, createSeededRng(5))
+
+    // O estado novo carrega o histórico, o antigo segue intacto.
+    expect(next.history).toEqual(round1.history)
+    expect(next.history).toHaveLength(1)
+    expect(next.roundResult).toBeNull()
+  })
+})

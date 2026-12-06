@@ -177,6 +177,7 @@ function createGame(config, rng = Math.random) {
     setupDone: [],
     log: [],
     roundResult: null,
+    history: [],
     winnerIds: []
   };
   startRound(state, firstPlayerIndex);
@@ -254,7 +255,11 @@ function draft(state) {
     discardPile: [...state.discardPile],
     setupPeeksLeft: [...state.setupPeeksLeft],
     setupDone: [...state.setupDone],
-    log: [...state.log]
+    log: [...state.log],
+    // O array precisa ser próprio: o `endRound` não pode mexer no histórico
+    // que o estado anterior ainda referencia. As linhas de dentro nunca
+    // mudam depois de criadas, então a cópia rasa do array basta.
+    history: [...state.history]
   };
 }
 function trimLog(state) {
@@ -371,6 +376,15 @@ function endRound(state) {
     tiebreak: limitReached && leaders.length > 1
   };
   state.roundResult = roundResult;
+  const record = {
+    round: state.round,
+    callerId,
+    rows: rows.map(
+      ({ hand: _hand, ...scoreRow }) => scoreRow
+    ),
+    tiebreak: roundResult.tiebreak
+  };
+  state.history = [...state.history, record];
   state.tchaca = null;
   state.flipped = null;
   if (limitReached && leaders.length === 1) {
@@ -585,6 +599,7 @@ function publicView(state) {
     tchaca: state.tchaca,
     log: state.log,
     roundResult: state.roundResult,
+    history: state.history,
     winnerIds: state.winnerIds
   };
 }
@@ -692,6 +707,7 @@ function createRoomStore(options = {}) {
     return {
       code: room.code,
       hostId: room.hostId,
+      scoreLimit: room.scoreLimit,
       turnSeconds: room.turnSeconds,
       players: room.seats.map((seat) => ({
         id: seat.playerId,

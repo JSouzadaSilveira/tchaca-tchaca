@@ -45,7 +45,7 @@ export function PassDeviceScreen() {
           </span>
         </p>
       )}
-      <h1 className="text-3xl font-extrabold sm:text-4xl">{title}</h1>
+      <h1 className="font-display text-3xl font-extrabold sm:text-4xl">{title}</h1>
       <p className="text-lg text-cream-muted">{hint}</p>
 
       {callerName && !finished && (

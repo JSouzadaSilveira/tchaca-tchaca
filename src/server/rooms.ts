@@ -149,6 +149,7 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
     return {
       code: room.code,
       hostId: room.hostId,
+      scoreLimit: room.scoreLimit,
       turnSeconds: room.turnSeconds,
       players: room.seats.map((seat) => ({
         id: seat.playerId,

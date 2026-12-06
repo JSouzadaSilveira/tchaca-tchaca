@@ -15,7 +15,7 @@ export function Piles({ drawCount, discardTop, discardCount, flipped }: PilesPro
   return (
     <div className="flex flex-wrap items-end justify-center gap-4 sm:gap-8">
       <Pile label={TEXT.table.drawPile} note={TEXT.table.cardCount(drawCount)}>
-        <CardBack className="w-20 sm:w-24 lg:w-32" />
+        <CardBack className="w-20 sm:w-24 lg:w-32 xl:w-40 2xl:w-48" />
       </Pile>
       <Pile
         label={TEXT.table.discardPile}
@@ -23,14 +23,23 @@ export function Piles({ drawCount, discardTop, discardCount, flipped }: PilesPro
         note={discardTop ? TEXT.table.discardTop(discardTop, discardCount) : TEXT.table.emptyDiscard}
       >
         {discardTop ? (
-          <CardFace card={discardTop} className="w-20 sm:w-24 lg:w-32" />
+          // A key por carta é o gatilho: trocou o topo do descarte, a carta entra.
+          <CardFace
+            key={discardTop.id}
+            card={discardTop}
+            className="deal-in w-20 sm:w-24 lg:w-32 xl:w-40 2xl:w-48"
+          />
         ) : (
-          <div className="aspect-5/7 w-20 rounded-lg border-2 border-dashed border-white/25 sm:w-24 lg:w-32" />
+          <div className="aspect-5/7 w-20 rounded-lg border-2 border-dashed border-white/25 sm:w-24 lg:w-32 xl:w-40 2xl:w-48" />
         )}
       </Pile>
       {flipped && (
         <Pile label={TEXT.table.flipped} note={cardName(flipped)}>
-          <CardFace card={flipped} className="w-24 ring-4 ring-gold sm:w-28 lg:w-36" />
+          <CardFace
+            key={flipped.id}
+            card={flipped}
+            className="deal-in w-24 ring-4 ring-gold sm:w-28 lg:w-36 xl:w-44 2xl:w-52"
+          />
         </Pile>
       )}
     </div>
