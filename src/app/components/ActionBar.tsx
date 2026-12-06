@@ -2,11 +2,13 @@
 // espera (só existe online, onde todos veem a mesa) vê de quem é a vez e o
 // cronômetro, sem botão nenhum — no mesmo aparelho este painel nem chega a
 // montar fora da vez, porque a visão é nula para quem não está com o aparelho.
+import type { ReactNode } from 'react'
 import type { Action, PlayerView } from '../../engine'
 import { TEXT } from '../../i18n/pt-BR'
 import type { TurnDeadline } from '../../protocol/messages'
 import { playerName } from '../players'
 import { Countdown } from './Countdown'
+import { BellIcon, DeckIcon, DiscardIcon, PassIcon, PeekIcon, TakeIcon } from './cartoon'
 
 /** Escolha em andamento no turno: espiar uma carta ou pegar do descarte. */
 export type PendingChoice = 'none' | 'peek' | 'take'
@@ -71,26 +73,39 @@ export function ActionBar({
             <>
               <h2 className="text-lg font-bold">{TEXT.table.yourTurn}</h2>
               <Countdown deadline={turnDeadline ?? null} />
-              {/* Em tela larga as ações ficam numa coluna estreita, então vão empilhadas. */}
-              <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
+              {/* Só o que é legal entra na tela: botão desabilitado convida a
+                  clicar e explica nada. Sem descarte não há "pegar", sem carta
+                  virada para baixo não há "espiar" — a linha some e o grid
+                  reparte o espaço entre os que restam. */}
+              <div className="grid gap-2 sm:grid-flow-col sm:auto-cols-fr lg:grid-flow-row lg:auto-rows-auto">
                 <ChoiceButton
                   title={TEXT.table.flip}
                   hint={TEXT.table.flipHint}
-                  disabled={!can('flip') || locked}
+                  variant="btn-primary"
+                  icon={<DeckIcon className="h-6 w-6 shrink-0" />}
+                  disabled={locked}
                   onClick={() => send({ type: 'flip', playerId: me.id })}
                 />
-                <ChoiceButton
-                  title={TEXT.table.peek}
-                  hint={TEXT.table.peekHint}
-                  disabled={!can('peek') || locked}
-                  onClick={() => onPending('peek')}
-                />
-                <ChoiceButton
-                  title={TEXT.table.takeDiscard}
-                  hint={TEXT.table.takeDiscardHint}
-                  disabled={!can('take-discard') || locked}
-                  onClick={() => onPending('take')}
-                />
+                {can('peek') && (
+                  <ChoiceButton
+                    title={TEXT.table.peek}
+                    hint={TEXT.table.peekHint}
+                    variant="btn-felt"
+                    icon={<PeekIcon className="h-6 w-6 shrink-0" />}
+                    disabled={locked}
+                    onClick={() => onPending('peek')}
+                  />
+                )}
+                {can('take-discard') && (
+                  <ChoiceButton
+                    title={TEXT.table.takeDiscard}
+                    hint={TEXT.table.takeDiscardHint}
+                    variant="btn-wine"
+                    icon={<TakeIcon className="h-6 w-6 shrink-0" />}
+                    disabled={locked}
+                    onClick={() => onPending('take')}
+                  />
+                )}
               </div>
             </>
           )}
@@ -124,6 +139,7 @@ export function ActionBar({
                 disabled={!can('discard-flipped') || locked}
                 onClick={() => send({ type: 'discard-flipped', playerId: me.id })}
               >
+                <DiscardIcon className="h-6 w-6 shrink-0" />
                 {TEXT.table.discard}
               </button>
             </>
@@ -136,10 +152,11 @@ export function ActionBar({
               <div className="grid gap-2 sm:grid-cols-2">
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn btn-ghost"
                   disabled={!can('end-turn') || locked}
                   onClick={() => send({ type: 'end-turn', playerId: me.id })}
                 >
+                  <PassIcon className="h-6 w-6 shrink-0" />
                   {TEXT.table.pass}
                 </button>
                 {can('tchaca') && (
@@ -149,6 +166,7 @@ export function ActionBar({
                     disabled={locked}
                     onClick={() => onConfirmingCall(true)}
                   >
+                    <BellIcon className="h-6 w-6 shrink-0" />
                     {TEXT.table.call}
                   </button>
                 )}
@@ -188,23 +206,34 @@ export function ActionBar({
 function ChoiceButton({
   title,
   hint,
+  icon,
+  variant = 'btn-ghost',
   disabled = false,
   onClick,
 }: {
   title: string
   hint: string
+  /** Desenho da ação: o rótulo é lido, o ícone é reconhecido. */
+  icon: ReactNode
+  /** Classe de cor do .btn (btn-primary, btn-felt, btn-wine…). */
+  variant?: string
   disabled?: boolean
   onClick: () => void
 }) {
   return (
     <button
       type="button"
-      className="btn btn-ghost flex-col gap-0.5 px-3 py-2 text-left lg:flex-row lg:items-center lg:gap-4"
+      className={`btn ${variant} flex-col items-start gap-0.5 px-3 py-2 text-left lg:flex-row lg:items-center lg:gap-4`}
       disabled={disabled}
       onClick={onClick}
     >
-      <span className="text-base lg:w-36 lg:shrink-0">{title}</span>
-      <span className="text-xs font-normal text-card-ink/70">{hint}</span>
+      <span className="flex items-center gap-2">
+        {icon}
+        <span className="text-base">{title}</span>
+      </span>
+      {/* Opacidade e não cor fixa: a dica herda a cor do texto do botão
+          (ink no ouro, cream no feltro e no vinho). */}
+      <span className="text-xs font-normal opacity-70 lg:w-44 lg:shrink-0">{hint}</span>
     </button>
   )
 }

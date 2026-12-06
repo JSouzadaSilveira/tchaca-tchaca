@@ -51,9 +51,10 @@ describe('mesa online', () => {
     // Nada mais é carta aberta: nem a mão dos outros, nem o monte sem descarte.
     expect(facesOnScreen()).toHaveLength(2)
 
-    expect(screen.getByRole('button', { name: /^Virar carta do monte/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^Comprar carta/ })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^Espiar carta/ })).toBeEnabled()
-    expect(screen.getByRole('button', { name: /^Pegar do descarte/ })).toBeDisabled()
+    // Ação ilegal não vira botão desabilitado: nem aparece.
+    expect(screen.queryByRole('button', { name: /^Pegar do descarte/ })).toBeNull()
   })
 
   it('uma ação da interface vira mensagem de ação para o servidor', async () => {
@@ -126,7 +127,7 @@ describe('mesa online', () => {
     // Quem era o ator agora espera: o painel passa a anunciar a vez do seguinte.
     const nextActor = nextState.players[nextState.actorIndex]
     expect(screen.getByText(TEXT.pass.turnHint(nextActor.name))).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Virar carta do monte/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Comprar carta/ })).toBeNull()
   })
 
   it('no fim da rodada, abrir o resultado e pedir a próxima manda next-round', async () => {
@@ -245,7 +246,7 @@ describe('mesa online', () => {
 
     expect(screen.getByText(TEXT.pass.turnHint(actor.name))).toBeInTheDocument()
     expect(screen.getByText(TEXT.table.timeLeft(30))).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Virar carta do monte/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Comprar carta/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Espiar carta/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Pegar do descarte/ })).toBeNull()
     // A mesa continua à vista: a própria mão segue desenhada.

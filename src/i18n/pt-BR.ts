@@ -236,7 +236,7 @@ export const TEXT = {
     tapToChoose: 'Toque para escolher.',
     yourTurn: 'É a sua vez. Escolha uma ação.',
     panel: 'Ações do turno',
-    flip: 'Virar carta do monte',
+    flip: 'Comprar carta',
     flipHint: 'A carta aparece para todos. Você troca por uma sua ou descarta.',
     peek: 'Espiar carta',
     peekHint: 'Você compra e descarta uma carta, e olha uma das suas que está para baixo.',
@@ -438,7 +438,7 @@ export const RULES: readonly { title: string; text: string; items?: readonly str
     title: 'O turno',
     text: 'No seu turno, escolha uma ação:',
     items: [
-      'Virar carta do monte: a carta aparece para todos. Você troca por uma carta sua ou a descarta.',
+      'Comprar carta: a carta aparece para todos. Você troca por uma carta sua ou a descarta.',
       'Espiar: você avisa que vai olhar, compra uma carta e a descarta direto, e vira uma carta sua que estava para baixo.',
       'Pegar do descarte: a carta do topo do descarte entra na sua mão no lugar de uma carta sua.',
     ],

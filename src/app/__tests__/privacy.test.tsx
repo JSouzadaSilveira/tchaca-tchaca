@@ -76,7 +76,7 @@ describe('privacidade no mesmo aparelho', () => {
     const { user } = renderShell(state)
     await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
 
-    await user.click(screen.getByRole('button', { name: /^Virar carta do monte/ }))
+    await user.click(screen.getByRole('button', { name: /^Comprar carta/ }))
     await user.click(screen.getByRole('button', { name: 'Descartar esta carta' }))
     await user.click(screen.getByRole('button', { name: 'Passar a vez' }))
 

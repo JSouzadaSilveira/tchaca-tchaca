@@ -68,3 +68,123 @@ export function TrophyIcon({ className }: { className?: string }) {
     </svg>
   )
 }
+
+/* Ícones das ações do turno: cada comando do ActionBar tem um desenho próprio,
+   para a escolha ficar memorável antes de o jogador ler o rótulo. */
+
+/** Comprar carta: carta com o giro por baixo. */
+export function DeckIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="7" y="3" width="10" height="12" rx="2" />
+      <path d="M6.5 17.5a6 6 0 0 0 11 1.5" />
+      <path d="M18 15.5l-.5 3.5-3.5-.5" />
+    </svg>
+  )
+}
+
+/** Espiar carta: o olho. */
+export function PeekIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+/** Pegar do descarte: a carta sendo puxada para cima do monte. */
+export function TakeIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="5" y="13" width="14" height="8" rx="2" />
+      <path d="M12 10V3" />
+      <path d="M8.5 6.5 12 3l3.5 3.5" />
+    </svg>
+  )
+}
+
+/** Passar a vez: seta dupla adiante. */
+export function PassIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M5 5l7 7-7 7" />
+      <path d="M13 5l7 7-7 7" />
+    </svg>
+  )
+}
+
+/** Descartar a carta virada: carta com o X. */
+export function DiscardIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="5" width="10" height="14" rx="2" />
+      <path d="M16 9l5 5" />
+      <path d="M21 9l-5 5" />
+    </svg>
+  )
+}
+
+/** Pedir tchaca-tchaca: o sino do anúncio. */
+export function BellIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6" />
+      <path d="M10 19a2.5 2.5 0 0 0 4 0" />
+    </svg>
+  )
+}

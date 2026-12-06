@@ -44,7 +44,7 @@ describe('turno pela interface', () => {
     await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
 
     expectCardVisible(STARTER)
-    expect(screen.getByRole('button', { name: /^Virar carta do monte/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^Comprar carta/ })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^Espiar carta/ })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^Pegar do descarte/ })).toBeEnabled()
   })
@@ -72,9 +72,10 @@ describe('turno pela interface', () => {
     const { user } = renderShell(state)
     await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
 
-    expect(screen.getByRole('button', { name: /^Virar carta do monte/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^Comprar carta/ })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^Espiar carta/ })).toBeEnabled()
-    expect(screen.getByRole('button', { name: /^Pegar do descarte/ })).toBeDisabled()
+    // Sem descarte o botão nem existe: ilegal não é desabilitado, é ausente.
+    expect(screen.queryByRole('button', { name: /^Pegar do descarte/ })).toBeNull()
   })
 
   it('virar do monte mostra a carta e deixa trocar por uma da mão', async () => {
@@ -85,7 +86,7 @@ describe('turno pela interface', () => {
     const { user } = renderShell(state)
     await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
 
-    await user.click(screen.getByRole('button', { name: /^Virar carta do monte/ }))
+    await user.click(screen.getByRole('button', { name: /^Comprar carta/ }))
     expect(screen.getByRole('heading', { name: /Você virou/ })).toBeInTheDocument()
     // A carta virada é pública: aparece uma vez, na mesa.
     expect(countOnScreen(flipped.id)).toBe(1)
@@ -105,7 +106,7 @@ describe('turno pela interface', () => {
     const { user } = renderShell(state)
     await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
 
-    await user.click(screen.getByRole('button', { name: /^Virar carta do monte/ }))
+    await user.click(screen.getByRole('button', { name: /^Comprar carta/ }))
     await user.click(screen.getByRole('button', { name: TEXT.table.discard }))
 
     expectCardVisible(flipped)
@@ -145,7 +146,7 @@ describe('turno pela interface', () => {
     expect(screen.getByRole('button', { name: TEXT.table.cancel })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: TEXT.table.cancel }))
 
-    expect(screen.getByRole('button', { name: /^Virar carta do monte/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Comprar carta/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: THIRD_CARD })).toBeNull()
   })
 
@@ -163,7 +164,9 @@ describe('turno pela interface', () => {
     const { user } = renderShell(state)
     await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
 
-    expect(screen.getByRole('button', { name: /^Espiar carta/ })).toBeDisabled()
+    // Sem carta virada para baixo, a opção não aparece: só desaparece.
+    expect(screen.queryByRole('button', { name: /^Espiar carta/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Comprar carta/ })).toBeEnabled()
   })
 })
 
@@ -204,7 +207,7 @@ describe('tchaca-tchaca pela interface', () => {
     await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
     expect(screen.getByText(TEXT.table.finalLap(caller.name))).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /^Virar carta do monte/ }))
+    await user.click(screen.getByRole('button', { name: /^Comprar carta/ }))
     await user.click(screen.getByRole('button', { name: TEXT.table.discard }))
 
     expect(screen.queryByRole('button', { name: TEXT.table.call })).toBeNull()

@@ -94,6 +94,11 @@ body {
 .btn-wine {
   @apply bg-card-back text-cream hover:bg-card-back-dark;
 }
+/* O feltro é o verde da mesa: a cor do "espiar" — olhar em segredo é coisa
+   da mesa, e o verde distingue do ouro (virar) e do vinho (descarte). */
+.btn-felt {
+  @apply bg-felt text-cream hover:bg-felt-light;
+}
 /* O ghost é o botão secundário cartoon: papel branco com borda ink — adesivo
    que lê sobre creme e direto no feltro. Hover, active e sombra vêm do .btn. */
 .btn-ghost {
