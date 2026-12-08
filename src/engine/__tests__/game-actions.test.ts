@@ -13,7 +13,7 @@ const who = (state: GameState) => actorId(state)
 const handOf = (state: GameState) => state.players[state.actorIndex].hand
 
 describe('ação 1: virar a carta do monte', () => {
-  it('vira a carta do topo do monte, que fica à vista de todos', () => {
+  it('vira a carta do topo do monte para o próprio jogador: a compra é privada', () => {
     const state = gameAtFirstTurn()
     const top = topOf(state.drawPile)
     const next = applyAction(state, { type: 'flip', playerId: who(state) })
@@ -21,7 +21,8 @@ describe('ação 1: virar a carta do monte', () => {
     expect(next.phase).toBe('decide')
     expect(next.flipped).toEqual(top)
     expect(next.drawPile).toHaveLength(state.drawPile.length - 1)
-    expect(next.log.at(-1)).toEqual({ type: 'flip', playerId: who(state), card: top })
+    // O evento público não cita a carta que só quem virou conhece.
+    expect(next.log.at(-1)).toEqual({ type: 'flip', playerId: who(state) })
     expect(handOf(next)).toEqual(handOf(state))
 
     // O estado recebido não é modificado.

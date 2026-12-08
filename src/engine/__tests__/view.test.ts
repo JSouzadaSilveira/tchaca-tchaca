@@ -106,18 +106,26 @@ describe('visão do jogador', () => {
     }
   })
 
-  it('monte, descarte, carta virada e histórico são os mesmos para todos', () => {
+  it('monte, descarte e histórico são os mesmos para todos; a carta virada, só para quem virou', () => {
     let state = skipTurn(table())
     state = applyAction(state, { type: 'flip', playerId: actorId(state) })
+    const flippedCard = state.flipped
+    if (!flippedCard) throw new Error('A carta virada deveria existir.')
 
     for (const player of state.players) {
       const view = viewFor(state, player.id)
       expect(view.drawCount).toBe(state.drawPile.length)
       expect(view.discardTop).toEqual(topOf(state.discardPile))
       expect(view.discardCount).toBe(state.discardPile.length)
-      expect(view.flipped).toEqual(state.flipped)
       expect(view.log).toEqual(state.log)
       expect(view.actorId).toBe(actorId(state))
+      // A compra do monte é privada: quem virou vê a carta; os outros, null.
+      if (player.id === actorId(state)) {
+        expect(view.flipped).toEqual(flippedCard)
+      } else {
+        expect(view.flipped).toBeNull()
+        expect(JSON.stringify(view)).not.toContain(flippedCard.id)
+      }
     }
   })
 

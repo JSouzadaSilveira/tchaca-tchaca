@@ -459,8 +459,11 @@ export function applyAction(state: GameState, action: Action, rng: Rng = Math.ra
     case 'flip': {
       requireActor(next, action)
       requirePhase(next, 'turn')
+      // A compra é privada: ninguém além de quem virou conhece a carta, então
+      // o evento público não a cita — quem descartar a torna pública de novo,
+      // no topo do descarte.
       next.flipped = drawCard(next, rng)
-      next.log.push({ type: 'flip', playerId: action.playerId, card: next.flipped })
+      next.log.push({ type: 'flip', playerId: action.playerId })
       next.phase = 'decide'
       break
     }

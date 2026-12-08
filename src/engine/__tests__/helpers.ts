@@ -242,7 +242,8 @@ export function publicCardIds(state: GameState): Set<string> {
   const ids = new Set<string>()
   for (const event of state.log) collectCardIds(event, ids)
   if (state.discardPile.length > 0) ids.add(topOf(state.discardPile).id)
-  if (state.flipped) ids.add(state.flipped.id)
+  // A carta virada NÃO é pública: a compra do monte é privada — quem virou a
+  // vê na própria visão, e só a torna pública ao descartá-la (vira o topo).
   if (state.roundResult) collectCardIds(state.roundResult, ids)
   return ids
 }
@@ -257,12 +258,39 @@ export function checkNoLeak(state: GameState): void {
   const everythingIsPublic = isPublicPhase(state.phase)
   for (const viewer of state.players) {
     const json = JSON.stringify(viewFor(state, viewer.id))
+    // Ids que o espectador já conhece legitimamente, pela própria mão.
+    const knownIds = new Set(
+      viewer.hand.filter((slot) => slot.knownByOwner).map((slot) => slot.card.id),
+    )
+    // A compra do monte é privada: a carta virada só pode aparecer na visão
+    // de quem virou (o ator da fase decide). Em mesas sintéticas de teste o
+    // mesmo id pode coincidir com carta que o espectador já conhece (na própria
+    // mão) ou que já é pública por outro motivo — ids reais são únicos na mesa
+    // (checkTableInvariants), então nenhuma dessas coincidências é vazamento.
+    if (
+      state.flipped &&
+      !everythingIsPublic &&
+      viewer.id !== state.players[state.actorIndex].id &&
+      json.includes(state.flipped.id) &&
+      !knownIds.has(state.flipped.id) &&
+      !publicIds.has(state.flipped.id)
+    ) {
+      throw new Error(`A visão de ${viewer.name} revela a carta virada de outro jogador.`)
+    }
     for (const owner of state.players) {
       owner.hand.forEach((slot, slotIndex) => {
         const maySee =
           everythingIsPublic ||
           publicIds.has(slot.card.id) ||
-          (owner.id === viewer.id && slot.knownByOwner)
+          (owner.id === viewer.id && slot.knownByOwner) ||
+          // A citação de um id que o espectador já conhece da própria mão
+          // é explicada por ela, seja qual for a mão dona na conferência.
+          knownIds.has(slot.card.id) ||
+          // O ator vê a carta que virou; se o id coincide com uma mão
+          // alheia, é coincidência de fixture, não revelação.
+          (state.flipped !== null &&
+            state.flipped.id === slot.card.id &&
+            viewer.id === state.players[state.actorIndex].id)
         if (!maySee && json.includes(slot.card.id)) {
           throw new Error(
             `A visão de ${viewer.name} revela a carta ${slot.card.id}, posição ${slotIndex} da mão de ${owner.name}.`,

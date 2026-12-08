@@ -109,7 +109,8 @@ export function describeEvents(
         )
         break
       case 'flip':
-        lines.push(`${name} virou do monte ${cardName(event.card)}.`)
+        // A compra é privada: o evento público não traz a carta.
+        lines.push(`${name} virou uma carta do monte, sem mostrar.`)
         break
       case 'keep-flipped':
         lines.push(
@@ -226,6 +227,7 @@ export const TEXT = {
     drawPile: 'Monte',
     discardPile: 'Descarte',
     flipped: 'Carta virada',
+    flippedSecret: 'Só quem virou sabe qual é.',
     cardCount: (count: number) => (count === 1 ? '1 carta' : `${count} cartas`),
     /** Nome da carta que está no topo do descarte, para dar para ler mesmo quando a carta é pequena. */
     discardTop: (card: Card, count: number) => `${cardName(card)}, ${count === 1 ? '1 carta' : `${count} cartas`}`,
@@ -237,7 +239,7 @@ export const TEXT = {
     yourTurn: 'É a sua vez. Escolha uma ação.',
     panel: 'Ações do turno',
     flip: 'Comprar carta',
-    flipHint: 'A carta aparece para todos. Você troca por uma sua ou descarta.',
+    flipHint: 'Só você vê a carta que saiu do monte. Troque por uma sua ou descarte.',
     peek: 'Espiar carta',
     peekHint: 'Você compra e descarta uma carta, e olha uma das suas que está para baixo.',
     takeDiscard: 'Pegar do descarte',
@@ -438,7 +440,7 @@ export const RULES: readonly { title: string; text: string; items?: readonly str
     title: 'O turno',
     text: 'No seu turno, escolha uma ação:',
     items: [
-      'Comprar carta: a carta aparece para todos. Você troca por uma carta sua ou a descarta.',
+      'Comprar carta: só você vê a carta que saiu do monte. Trocando, ela entra na sua mão em segredo e a carta que sai vai à vista para o descarte; descartando, ela entra no descarte à vista.',
       'Espiar: você avisa que vai olhar, compra uma carta e a descarta direto, e vira uma carta sua que estava para baixo.',
       'Pegar do descarte: a carta do topo do descarte entra na sua mão no lugar de uma carta sua.',
     ],

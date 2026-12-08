@@ -7,9 +7,10 @@
 // porque o motor poda o histórico em 60 eventos: uma carta pública na rodada 1
 // pode não estar mais em publicCardIds do estado final, mas foi legítima na
 // hora em que o sync saiu. O conjunto permitido de cada mensagem é exatamente
-// `publicCardIds(estado do envio)` ∪ as 4 cartas do próprio destinatário —
-// inclusive as que ele não viu, porque vazar até carta escondida da própria
-// mão seria vazamento.
+// `publicCardIds(estado do envio)` ∪ as 4 cartas do próprio destinatário ∪,
+// para quem virou, a carta virada do instante (a compra do monte é privada) —
+// inclusive as cartas escondidas da própria mão entram no permitido, porque
+// vazar até carta escondida da própria mão seria vazamento.
 import { describe, expect, it } from 'vitest'
 import { createSeededRng, type Action, type GameState } from '../../engine'
 import { checkNoLeak, checkTableInvariants } from '../../engine/__tests__/helpers'
@@ -68,12 +69,16 @@ describe('privacidade no fio', () => {
     checkNoLeak(game)
 
     // Agora o fio: cada payload de cada conexão só pode citar cartas públicas
-    // do seu instante ou as 4 cartas do próprio destinatário.
+    // do seu instante, as 4 cartas do próprio destinatário e — só para quem
+    // virou — a carta virada do momento (a compra do monte é privada).
     let checked = 0
     for (const seat of seats) {
       for (const record of seat.fake.sent) {
         const allowed = new Set(record.publicIds)
         for (const id of record.handIds.get(seat.playerId) ?? []) allowed.add(id)
+        if (record.flipped && record.flipped.actorId === seat.playerId) {
+          allowed.add(record.flipped.cardId)
+        }
         const ids = collectCardIds(JSON.parse(record.payload))
         for (const id of ids) {
           expect(

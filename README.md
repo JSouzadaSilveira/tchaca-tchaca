@@ -41,7 +41,7 @@ A tela "Como jogar", dentro do jogo, explica as regras completas.
 - Dois baralhos (104 cartas). Ás vale 1, os números valem o valor da carta, Valete e Dama valem 10 e Rei vale 0.
 - Uma carta do monte é virada para começar o descarte. O primeiro jogador já pode pegá-la no primeiro turno.
 - Cada jogador recebe 4 cartas e olha 2 delas no início da rodada. A olhada não é um turno e todos olham ao mesmo tempo (no mesmo aparelho, um de cada vez, passando o aparelho). A rodada começa quando todos concluem, com o jogador sorteado.
-- **Virar do monte:** a carta aparece para todos. Quem virou troca por uma carta da mão ou a descarta.
+- **Comprar carta:** só quem virou vê a carta. Trocando, ela entra na mão em segredo e a carta que sai vai à vista para o descarte; descartando, ela entra no descarte à vista.
 - **Espiar:** o jogador compra uma carta e a descarta direto, e olha uma carta própria que estava virada para baixo.
 - **Pegar do descarte:** a carta do topo vai para a mão no lugar de uma carta, que vai para o descarte.
 - **Tchaca-tchaca:** pede-se depois da ação do turno. Cada outro jogador joga um turno. Quem pediu zera se tiver a menor soma (vale empate) e dobra os pontos se não tiver.

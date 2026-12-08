@@ -78,7 +78,7 @@ describe('turno pela interface', () => {
     expect(screen.queryByRole('button', { name: /^Pegar do descarte/ })).toBeNull()
   })
 
-  it('virar do monte mostra a carta e deixa trocar por uma da mão', async () => {
+  it('Comprar carta mostra a carta e deixa trocar por uma da mão', async () => {
     const state = knownTable()
     const actor = state.players[state.actorIndex]
     const flipped = state.drawPile[state.drawPile.length - 1]

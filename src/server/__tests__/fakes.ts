@@ -4,6 +4,7 @@
 // do envio — é isso que permite conferir a privacidade no fio mensagem a
 // mensagem, inclusive quando o histórico do motor já podou eventos antigos.
 import type { Action, GameState } from '../../engine'
+import { isPublicPhase } from '../../engine'
 import { publicCardIds } from '../../engine/__tests__/helpers'
 import type { ErrorCode, ServerMessage } from '../../protocol/messages'
 import type { PlayerConnection, RoomStore } from '../rooms'
@@ -21,6 +22,8 @@ export interface SentRecord {
   publicIds: Set<string>
   /** ids das cartas de cada mão, por jogador, na hora do envio. */
   handIds: Map<string, Set<string>>
+  /** A compra do monte é privada: a carta virada e o único lugar que a vê. */
+  flipped: { cardId: string; actorId: string } | null
 }
 
 export interface FakeConnection {
@@ -58,6 +61,10 @@ export function fakeConnection(readState: () => GameState | null = () => null): 
         message: JSON.parse(payload) as ServerMessage,
         publicIds: state ? publicCardIds(state) : new Set(),
         handIds: handIdsOf(state),
+        flipped:
+          state?.flipped && !isPublicPhase(state.phase)
+            ? { cardId: state.flipped.id, actorId: state.players[state.actorIndex].id }
+            : null,
       })
     },
     close(code, reason) {

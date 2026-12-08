@@ -44,8 +44,6 @@ export interface PublicView {
   drawCount: number
   discardTop: Card | null
   discardCount: number
-  /** Carta virada da ação 1, à vista de todos. */
-  flipped: Card | null
   tchaca: TchacaState | null
   log: PublicEvent[]
   /** Resultado da rodada, com todas as mãos reveladas. Só existe no fim da rodada. */
@@ -57,6 +55,12 @@ export interface PublicView {
 
 /** A mesa como um jogador específico pode ver. */
 export interface PlayerView extends PublicView {
+  /**
+   * A carta virada da ação 1: só entra na visão de quem virou. Para os outros
+   * é null — a compra do monte é privada; quem descarta a torna pública de
+   * novo, no topo do descarte.
+   */
+  flipped: Card | null
   me: {
     id: string
     name: string
@@ -102,7 +106,6 @@ export function publicView(state: GameState): PublicView {
     drawCount: state.drawPile.length,
     discardTop: discardTop ?? null,
     discardCount: state.discardPile.length,
-    flipped: state.flipped,
     tchaca: state.tchaca,
     log: state.log,
     roundResult: state.roundResult,
@@ -124,6 +127,9 @@ export function viewFor(state: GameState, playerId: string): PlayerView {
   }
   return {
     ...publicView(state),
+    // A compra do monte é privada: a carta virada só aparece na visão do
+    // próprio ator (durante `decide`, o ator é quem virou).
+    flipped: index === state.actorIndex ? state.flipped : null,
     me: {
       id: player.id,
       name: player.name,

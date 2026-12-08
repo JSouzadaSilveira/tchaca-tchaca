@@ -8,10 +8,13 @@ interface PilesProps {
   drawCount: number
   discardTop: Card | null
   discardCount: number
+  /** A carta virada, na visão de quem está olhando: null para quem não virou. */
   flipped: Card | null
+  /** True quando alguém virou e este jogador não é quem virou: mostra o lugar, sem a carta. */
+  flippedHidden?: boolean
 }
 
-export function Piles({ drawCount, discardTop, discardCount, flipped }: PilesProps) {
+export function Piles({ drawCount, discardTop, discardCount, flipped, flippedHidden }: PilesProps) {
   return (
     <div className="flex flex-wrap items-end justify-center gap-4 sm:gap-8">
       <Pile label={TEXT.table.drawPile} note={TEXT.table.cardCount(drawCount)}>
@@ -33,7 +36,7 @@ export function Piles({ drawCount, discardTop, discardCount, flipped }: PilesPro
           <div className="aspect-5/7 w-20 rounded-lg border-2 border-dashed border-card-ink/30 sm:w-24 lg:w-32 xl:w-40 2xl:w-48" />
         )}
       </Pile>
-      {flipped && (
+      {flipped ? (
         <Pile label={TEXT.table.flipped} note={cardName(flipped)}>
           <CardFace
             key={flipped.id}
@@ -41,6 +44,14 @@ export function Piles({ drawCount, discardTop, discardCount, flipped }: PilesPro
             className="deal-in w-24 ring-4 ring-gold sm:w-28 lg:w-36 xl:w-44 2xl:w-52"
           />
         </Pile>
+      ) : (
+        flippedHidden && (
+          // Quem não virou vê o lugar da carta, não a carta: a compra do
+          // monte é privada.
+          <Pile label={TEXT.table.flipped} note={TEXT.table.flippedSecret}>
+            <CardBack className="w-24 ring-4 ring-gold sm:w-28 lg:w-36 xl:w-44 2xl:w-52" />
+          </Pile>
+        )
       )}
     </div>
   )

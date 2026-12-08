@@ -121,7 +121,7 @@ export type PublicEvent =
   | { type: 'setup-peek'; playerId: string; slot: number }
   | { type: 'setup-done'; playerId: string }
   | { type: 'look-forfeit'; playerId: string }
-  | { type: 'flip'; playerId: string; card: Card }
+  | { type: 'flip'; playerId: string }
   | { type: 'keep-flipped'; playerId: string; slot: number; discarded: Card }
   | { type: 'discard-flipped'; playerId: string; card: Card }
   | { type: 'peek-announce'; playerId: string }
@@ -178,7 +178,11 @@ export interface GameState {
   drawPile: Card[]
   /** Descarte. O topo é o último elemento. */
   discardPile: Card[]
-  /** Carta virada da ação 1, enquanto o jogador decide se troca ou descarta. */
+  /**
+   * Carta virada da ação 1, enquanto o jogador decide se troca ou descarta.
+   * A compra é privada: a visão publica a carta apenas para quem virou
+   * (viewFor) — quem descarta a torna pública de novo, no topo do descarte.
+   */
   flipped: Card | null
   tchaca: TchacaState | null
   /** Olhadas que ainda faltam para cada um na olhada inicial, por índice de jogador. */

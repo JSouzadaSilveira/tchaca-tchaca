@@ -79,7 +79,10 @@ export function TableScreen({ onExitGame }: TableScreenProps) {
               drawCount={table.drawCount}
               discardTop={table.discardTop}
               discardCount={table.discardCount}
-              flipped={table.flipped}
+              // A compra do monte é privada: a carta virada vem da visão do
+              // jogador (o ator), nunca da mesa pública.
+              flipped={view.flipped}
+              flippedHidden={view.phase === 'decide' && !view.flipped}
             />
           </section>
 
