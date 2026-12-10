@@ -434,7 +434,7 @@ function applyAction(state, action, rng = Math.random) {
       requireActor(next, action);
       requirePhase(next, "turn");
       next.flipped = drawCard(next, rng);
-      next.log.push({ type: "flip", playerId: action.playerId, card: next.flipped });
+      next.log.push({ type: "flip", playerId: action.playerId });
       next.phase = "decide";
       break;
     }
@@ -595,7 +595,6 @@ function publicView(state) {
     drawCount: state.drawPile.length,
     discardTop: discardTop ?? null,
     discardCount: state.discardPile.length,
-    flipped: state.flipped,
     tchaca: state.tchaca,
     log: state.log,
     roundResult: state.roundResult,
@@ -611,6 +610,9 @@ function viewFor(state, playerId) {
   }
   return {
     ...publicView(state),
+    // A compra do monte é privada: a carta virada só aparece na visão do
+    // próprio ator (durante `decide`, o ator é quem virou).
+    flipped: index === state.actorIndex ? state.flipped : null,
     me: {
       id: player.id,
       name: player.name,
