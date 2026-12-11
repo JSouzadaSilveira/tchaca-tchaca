@@ -2,12 +2,13 @@
 // aparelho. Cada cliente tem a própria visão o tempo inteiro, então nunca
 // existe uma tela sem cartas por causa de vez — quem não está na vez vê o
 // placar e o histórico enquanto espera.
-import { type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { TEXT } from '../../i18n/pt-BR'
 import { EventList } from '../components/EventLog'
 import { ScoreboardDrawer } from '../components/ScoreboardDrawer'
 import { useGame } from '../game-context'
 import { playerName } from '../players'
+import { useSettings } from '../settings-context'
 import { GameOverScreen } from '../screens/GameOverScreen'
 import { RoundSummaryScreen } from '../screens/RoundSummaryScreen'
 import { TableScreen } from '../screens/TableScreen'
@@ -17,6 +18,32 @@ import { LookScreenOnline } from './LookScreenOnline'
 export function OnlineGameShell() {
   const { game, room, conn, send, leave, closeRoom } = useOnline()
   const { view, table, resultOpen, revealResult } = useGame()
+  const { settings } = useSettings()
+  const wasMyTurnRef = useRef(false)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+
+  const isMyTurn =
+    view !== null &&
+    table.actorId === view.me.id &&
+    (table.phase === 'turn' || table.phase === 'decide' || table.phase === 'turn-end')
+
+  useEffect(() => {
+    const wasMyTurn = wasMyTurnRef.current
+    wasMyTurnRef.current = isMyTurn
+    if (!wasMyTurn && isMyTurn && settings.turnSound) {
+      try {
+        if (typeof Audio !== 'undefined') {
+          if (!audioRef.current) {
+            audioRef.current = new Audio('/sounds/turn-notify.mp3')
+          }
+          audioRef.current.currentTime = 0
+          audioRef.current.play()?.catch(() => {})
+        }
+      } catch {
+        // Navegadores podem bloquear áudio sem interação prévia ou em testes sem mídia.
+      }
+    }
+  }, [isMyTurn, settings.turnSound])
 
   if (!game || !view) return null
 

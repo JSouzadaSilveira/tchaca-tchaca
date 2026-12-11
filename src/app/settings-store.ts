@@ -1,0 +1,36 @@
+// Preferências do jogador guardadas no aparelho. Espelha o padrão de
+// setup-store.ts: chave versionada, validação de forma e silêncio se o storage
+// falhar.
+export interface UserSettings {
+  turnSound: boolean
+}
+
+export const DEFAULT_SETTINGS: UserSettings = {
+  turnSound: true,
+}
+
+const KEY = 'tchaca-settings:v1'
+
+export function loadSettings(): UserSettings {
+  try {
+    const raw = globalThis.localStorage.getItem(KEY)
+    if (!raw) return { ...DEFAULT_SETTINGS }
+    const data: unknown = JSON.parse(raw)
+    if (typeof data !== 'object' || data === null) return { ...DEFAULT_SETTINGS }
+    const record = data as Record<string, unknown>
+    return {
+      turnSound:
+        typeof record.turnSound === 'boolean' ? record.turnSound : DEFAULT_SETTINGS.turnSound,
+    }
+  } catch {
+    return { ...DEFAULT_SETTINGS }
+  }
+}
+
+export function saveSettings(settings: UserSettings): void {
+  try {
+    globalThis.localStorage.setItem(KEY, JSON.stringify(settings))
+  } catch {
+    // Navegação privada e cota cheia lançam: o jogo segue sem persistir.
+  }
+}

@@ -3,12 +3,14 @@
 // criar/entrar). Uma partida local em curso sobrepõe o modo, como antes.
 import { useState } from 'react'
 import { ErrorBoundary } from './app/components/ErrorBoundary'
+import { SettingsCorner } from './app/components/SettingsModal'
 import { GameProvider } from './app/GameProvider'
 import { HotSeatShell } from './app/HotSeatShell'
 import { OnlineProvider } from './app/online/OnlineProvider'
 import { OnlineShell } from './app/online/OnlineShell'
 import { MenuScreen } from './app/screens/MenuScreen'
 import { SetupScreen, type SetupDefaults } from './app/screens/SetupScreen'
+import { SettingsProvider } from './app/settings-context'
 import { loadSetup, saveSetup } from './app/setup-store'
 import { createGame, type GameConfig, type GameState } from './engine'
 
@@ -21,7 +23,7 @@ const FIRST_SETUP: SetupDefaults = { names: [], scoreLimit: 50 }
 
 type Mode = 'local' | 'online' | null
 
-export default function App() {
+function AppContent() {
   const [session, setSession] = useState<Session | null>(null)
   // Os defaults da última partida vêm do aparelho; falha de storage devolve o
   // setup zerado, que é um começo válido.
@@ -83,5 +85,14 @@ export default function App() {
         <HotSeatShell onRestart={backToSetupLocal} />
       </GameProvider>
     </ErrorBoundary>
+  )
+}
+
+export default function App() {
+  return (
+    <SettingsProvider>
+      <AppContent />
+      <SettingsCorner />
+    </SettingsProvider>
   )
 }

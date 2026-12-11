@@ -18,6 +18,7 @@ import type {
 } from '../../protocol/messages'
 import { OnlineProvider } from '../online/OnlineProvider'
 import { OnlineShell } from '../online/OnlineShell'
+import { SettingsProvider } from '../settings-context'
 
 // O Vitest roda sem globais: sem isto, a tela de um teste atrapalha o seguinte.
 afterEach(() => {
@@ -100,15 +101,17 @@ interface RenderOnlineResult {
 export function renderOnline({ strict = false }: RenderOnlineOptions = {}): RenderOnlineResult {
   const sockets: FakeSocket[] = []
   const tree = (
-    <OnlineProvider
-      createSocket={() => {
-        const socket = new FakeSocket()
-        sockets.push(socket)
-        return socket
-      }}
-    >
-      <OnlineShell onExit={() => {}} />
-    </OnlineProvider>
+    <SettingsProvider>
+      <OnlineProvider
+        createSocket={() => {
+          const socket = new FakeSocket()
+          sockets.push(socket)
+          return socket
+        }}
+      >
+        <OnlineShell onExit={() => {}} />
+      </OnlineProvider>
+    </SettingsProvider>
   )
   render(strict ? <StrictMode>{tree}</StrictMode> : tree)
   return {

@@ -345,6 +345,12 @@ export const TEXT = {
     title: 'Como jogar',
     close: 'Fechar',
   },
+  settings: {
+    title: 'Configurações',
+    open: 'Abrir configurações',
+    turnSound: 'Notificação',
+    turnSoundHint: 'Toca um aviso quando chegar a sua vez de jogar no modo online.',
+  },
   error: {
     title: 'Algo deu errado',
     hint: 'A partida não conseguiu continuar. Você pode recomeçar.',

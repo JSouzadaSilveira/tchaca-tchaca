@@ -111,6 +111,9 @@ body {
 .btn-ghost {
   @apply bg-white text-card-ink hover:bg-cream;
 }
+.btn-icon {
+  @apply h-12 w-12 rounded-full p-0;
+}
 .btn-call {
   @apply bg-danger text-cream hover:bg-red-400;
 }

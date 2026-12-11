@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { applyAction } from '../../engine'
 import { skipTurn, callTchaca } from '../../engine/__tests__/helpers'
 import type { GameState } from '../../engine'
@@ -294,5 +294,94 @@ describe('mesa online', () => {
       screen.getByRole('button', { name: /primeira posição.*Toque para escolher/ }),
     )
     expect(sockets[0].sentPayloads()).toEqual([])
+  })
+
+  it('toca o som de notificação apenas quando passa a ser a vez do jogador', () => {
+    const play = vi.fn(() => Promise.resolve())
+    const audioInstances: { src: string; currentTime: number }[] = []
+    class FakeAudio {
+      src: string
+      currentTime = 0
+      play = play
+      constructor(src: string) {
+        this.src = src
+        audioInstances.push(this)
+      }
+    }
+    vi.stubGlobal('Audio', FakeAudio)
+
+    try {
+      const state = knownTable()
+      const actor = state.players[state.actorIndex]
+      const viewer = state.players[(state.actorIndex + 1) % state.players.length]
+      const room = roomOf(ROOM, state.players.map((p) => player(p.id, p.name)))
+      const { sockets } = renderOnline()
+      serverOpen(sockets[0])
+      serverPush(sockets[0], { type: 'joined', playerId: viewer.id, token: TOKEN, room })
+      serverPush(sockets[0], {
+        type: 'sync',
+        room,
+        game: gameSyncFor(state, viewer.id, deadlineFor(actor.id)),
+      })
+
+      // Ainda é a vez de outro jogador: não toca.
+      expect(play).not.toHaveBeenCalled()
+
+      // Passa a vez para este jogador: toca uma vez.
+      const myTurnState = { ...state, actorIndex: (state.actorIndex + 1) % state.players.length }
+      serverPush(sockets[0], {
+        type: 'sync',
+        room,
+        game: gameSyncFor(myTurnState, viewer.id, deadlineFor(viewer.id)),
+      })
+      expect(audioInstances[0]?.src).toBe('/sounds/turn-notify.mp3')
+      expect(play).toHaveBeenCalledTimes(1)
+
+      // Muda para decide no mesmo turno: continua sendo a vez dele, não repete.
+      const decideState = applyAction(myTurnState, { type: 'flip', playerId: viewer.id })
+      serverPush(sockets[0], {
+        type: 'sync',
+        room,
+        game: gameSyncFor(decideState, viewer.id, deadlineFor(viewer.id)),
+      })
+      expect(play).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('não toca o som quando a preferência turnSound está desligada', () => {
+    const play = vi.fn(() => Promise.resolve())
+    class FakeAudio {
+      currentTime = 0
+      play = play
+    }
+    vi.stubGlobal('Audio', FakeAudio)
+    localStorage.setItem('tchaca-settings:v1', JSON.stringify({ turnSound: false }))
+
+    try {
+      const state = knownTable()
+      const actor = state.players[state.actorIndex]
+      const viewer = state.players[(state.actorIndex + 1) % state.players.length]
+      const room = roomOf(ROOM, state.players.map((p) => player(p.id, p.name)))
+      const { sockets } = renderOnline()
+      serverOpen(sockets[0])
+      serverPush(sockets[0], { type: 'joined', playerId: viewer.id, token: TOKEN, room })
+      serverPush(sockets[0], {
+        type: 'sync',
+        room,
+        game: gameSyncFor(state, viewer.id, deadlineFor(actor.id)),
+      })
+
+      const myTurnState = { ...state, actorIndex: (state.actorIndex + 1) % state.players.length }
+      serverPush(sockets[0], {
+        type: 'sync',
+        room,
+        game: gameSyncFor(myTurnState, viewer.id, deadlineFor(viewer.id)),
+      })
+      expect(play).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
