@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import {
   callTchaca,
@@ -167,6 +167,35 @@ describe('turno pela interface', () => {
     // Sem carta virada para baixo, a opção não aparece: só desaparece.
     expect(screen.queryByRole('button', { name: /^Espiar carta/ })).toBeNull()
     expect(screen.getByRole('button', { name: /^Comprar carta/ })).toBeEnabled()
+  })
+
+  it('mostrador dos adversários indica quantas cartas cada jogador já viu', async () => {
+    const base = knownTable()
+    const firstIndex = base.actorIndex
+    const secondIndex = (firstIndex + 1) % base.players.length
+    const state = setHands(
+      base,
+      base.players.map((player, index) => ({
+        cards: player.hand.map((slot) => slot.card),
+        known: index === secondIndex ? [0, 1, 2] : [0],
+      })),
+    )
+    const actor = state.players[firstIndex]
+    const second = state.players[secondIndex]
+    const { user } = renderShell(state)
+    await user.click(screen.getByRole('button', { name: `Sou ${actor.name}` }))
+
+    const opponents = screen.getByRole('list', { name: TEXT.table.opponents })
+    const items = within(opponents).getAllByRole('listitem')
+    expect(items).toHaveLength(3)
+
+    const secondItem = items.find((item) => item.textContent?.includes(second.name))
+    if (!secondItem) throw new Error('O segundo jogador deveria aparecer nos adversários.')
+    const indicator = within(secondItem).getByRole('img', {
+      name: TEXT.table.opponentSeen(3, 4),
+    })
+    expect(indicator.querySelectorAll('.card-seen')).toHaveLength(3)
+    expect(indicator.querySelectorAll('.card-back')).toHaveLength(1)
   })
 })
 

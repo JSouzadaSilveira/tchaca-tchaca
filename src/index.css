@@ -21,6 +21,7 @@
   --color-card-red: #b5121b;
   --color-card-back: #8c1d2f;
   --color-card-back-dark: #5c1020;
+  --color-card-seen: #16a34a;
   --color-danger: #e5484d;
 }
 
@@ -68,6 +69,12 @@ body {
   box-shadow:
     inset 0 0 0 3px var(--color-card),
     inset 0 0 0 5px var(--color-card-back);
+}
+
+/* Miniatura de carta já vista pelo dono: verde com o mesmo filete de marfim. */
+.card-seen {
+  background-color: var(--color-card-seen);
+  box-shadow: inset 0 0 0 3px var(--color-card);
 }
 
 /* Botões cartoon: borda grossa e sombra dura que o dedo afunda. O aperto é

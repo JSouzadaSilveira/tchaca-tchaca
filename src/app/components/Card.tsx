@@ -113,3 +113,8 @@ export function CardBack({ className = '', ...rest }: CardDivProps) {
   // Borda ink sem o adesivo: a sombra dele destruiria o frame inset do verso.
   return <div aria-hidden="true" className={`card-back aspect-5/7 rounded-lg border-2 border-card-ink ${className}`} {...rest} />
 }
+
+/** Miniatura de carta já vista pelo dono (sem revelar qual é). */
+export function CardSeen({ className = '', ...rest }: CardDivProps) {
+  return <div aria-hidden="true" className={`card-seen aspect-5/7 rounded-lg border-2 border-card-ink ${className}`} {...rest} />
+}

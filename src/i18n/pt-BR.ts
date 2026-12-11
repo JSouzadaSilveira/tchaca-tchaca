@@ -224,6 +224,7 @@ export const TEXT = {
     round: (round: number) => `Rodada ${round}`,
     standings: 'Placar',
     opponents: 'Adversários',
+    opponentSeen: (seen: number, total: number) => `Viu ${seen} de ${total} cartas`,
     center: 'Monte e descarte',
     drawPile: 'Monte',
     discardPile: 'Descarte',

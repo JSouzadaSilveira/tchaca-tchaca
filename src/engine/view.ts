@@ -20,6 +20,8 @@ export interface ViewPlayer {
   score: number
   /** True para o jogador da vez. Durante a olhada inicial ninguém está na vez. */
   isActor: boolean
+  /** Quantas cartas este jogador já viu nesta rodada. */
+  knownCount: number
 }
 
 /** Como está a olhada inicial, que não é turno: todos olham ao mesmo tempo. */
@@ -100,6 +102,7 @@ export function publicView(state: GameState): PublicView {
       name: player.name,
       score: player.score,
       isActor: inTurn && index === state.actorIndex,
+      knownCount: player.hand.filter((slot) => slot.knownByOwner).length,
     })),
     actorId: publicPhase || state.phase === 'setup' || !actor ? null : actor.id,
     look,

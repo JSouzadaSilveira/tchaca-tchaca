@@ -68,17 +68,32 @@ describe('visão do jogador', () => {
     expect(JSON.stringify(view)).not.toContain(hidden.id)
   })
 
-  it('os adversários aparecem sem mão: só id, nome, placar e marcação de vez', () => {
+  it('os adversários aparecem sem mão: só id, nome, placar, marcação de vez e contagem de cartas vistas', () => {
     const state = table()
     const view = viewFor(state, 'p1')
 
     expect(view.players).toHaveLength(4)
     for (const other of view.players) {
-      expect(Object.keys(other).sort()).toEqual(['id', 'isActor', 'name', 'score'])
+      expect(Object.keys(other).sort()).toEqual(['id', 'isActor', 'knownCount', 'name', 'score'])
+      expect(other.knownCount).toBe(2)
     }
     expect(view.players.filter((player) => player.isActor).map((player) => player.id)).toEqual([
       actorId(state),
     ])
+  })
+
+  it('knownCount acompanha quantas cartas cada jogador já viu sem revelar quais são', () => {
+    let state = table()
+    const actor = state.players[state.actorIndex]
+    state = applyAction(state, { type: 'peek', playerId: actor.id, slot: 2 })
+    state = applyAction(state, { type: 'end-turn', playerId: actor.id })
+
+    const nextActor = state.players[state.actorIndex]
+    state = applyAction(state, { type: 'take-discard', playerId: nextActor.id, slot: 0 })
+
+    const view = publicView(state)
+    expect(view.players.find((player) => player.id === actor.id)?.knownCount).toBe(3)
+    expect(view.players.find((player) => player.id === nextActor.id)?.knownCount).toBe(2)
   })
 
   it('a carta dos adversários não aparece em nenhuma visão alheia', () => {

@@ -588,7 +588,8 @@ function publicView(state) {
       id: player.id,
       name: player.name,
       score: player.score,
-      isActor: inTurn && index === state.actorIndex
+      isActor: inTurn && index === state.actorIndex,
+      knownCount: player.hand.filter((slot) => slot.knownByOwner).length
     })),
     actorId: publicPhase || state.phase === "setup" || !actor ? null : actor.id,
     look,
