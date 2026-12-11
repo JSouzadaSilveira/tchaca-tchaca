@@ -9,7 +9,6 @@ import { GameHeader } from '../components/GameHeader'
 import { Hand } from '../components/Hand'
 import { FloatingNotice } from '../components/FloatingNotice'
 import { RulesModal } from '../components/RulesModal'
-import { ScoreboardDrawer } from '../components/ScoreboardDrawer'
 import { useGame } from '../game-context'
 
 export function LookScreenOnline() {
@@ -32,10 +31,6 @@ export function LookScreenOnline() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 px-4 py-5">
       <GameHeader round={view.round} onOpenRules={() => setRulesOpen(true)} />
-
-      {/* O placar lateral está aqui desde a olhada: numa partida nova, o
-          leaderboard mostra os zeros e o limite. */}
-      <ScoreboardDrawer />
 
       {/* O contexto da olhada é aviso flutuante; o relógio, que vale o tempo
           todo, fica fora dele e não some com o aviso. */}

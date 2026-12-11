@@ -1,7 +1,7 @@
 // O placar lateral: um leaderboard (menos pontos em primeiro) que entra
 // deslizando da direita, controlado por uma aba fixa na borda. Fechada, a aba
 // continua informando — mostra o líder da partida em tempo real.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { TEXT } from '../../i18n/pt-BR'
 import { useGame } from '../game-context'
 import { playerName } from '../players'
@@ -9,9 +9,29 @@ import { Scoreboard } from './Scoreboard'
 import { ScoreHistoryTable } from './ScoreHistoryTable'
 import { TrophyIcon } from './cartoon'
 
-export function ScoreboardDrawer() {
+interface ScoreboardDrawerProps {
+  /** Quando true, o botão fica no fluxo do cabeçalho em vez de flutuar na borda. */
+  inline?: boolean
+}
+
+export function ScoreboardDrawer({ inline = false }: ScoreboardDrawerProps) {
   const { table } = useGame()
   const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const drawerRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onMouseDown = (event: MouseEvent) => {
+      const target = event.target as Node | null
+      if (!target) return
+      if (drawerRef.current?.contains(target)) return
+      if (triggerRef.current?.contains(target)) return
+      setOpen(false)
+    }
+    document.addEventListener('mousedown', onMouseDown)
+    return () => document.removeEventListener('mousedown', onMouseDown)
+  }, [open])
 
   const ranked = [...table.players].sort((first, second) => first.score - second.score)
   const leader = ranked[0]
@@ -22,14 +42,19 @@ export function ScoreboardDrawer() {
 
   return (
     <>
-      {!open && (
+      {(inline || !open) && (
         <button
+          ref={triggerRef}
           type="button"
           aria-haspopup="true"
-          aria-expanded={false}
+          aria-expanded={open}
           aria-label={TEXT.scoreboard.open}
-          onClick={() => setOpen(true)}
-          className="btn btn-ghost fixed right-3 top-20 z-40 max-w-64 gap-2 px-3 py-2 text-sm"
+          onClick={() => setOpen((current) => !current)}
+          className={
+            inline
+              ? 'btn btn-ghost max-w-52 gap-2 px-3 py-1 text-sm'
+              : 'btn btn-ghost fixed right-3 top-20 z-40 max-w-64 gap-2 px-3 py-2 text-sm'
+          }
         >
           <TrophyIcon className="h-5 w-5 shrink-0 text-gold-dark" />
           {/* A aba nunca fica muda: o líder (ou o vencedor) aparece nela. */}
@@ -41,6 +66,7 @@ export function ScoreboardDrawer() {
 
       {open && (
         <aside
+          ref={drawerRef}
           aria-label={TEXT.table.standings}
           className="panel slide-in fixed bottom-3 right-3 top-20 z-40 flex w-80 max-w-[85vw] flex-col gap-3 overflow-y-auto rounded-3xl"
         >

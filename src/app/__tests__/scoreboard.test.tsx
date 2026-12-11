@@ -40,6 +40,15 @@ describe('placar lateral', () => {
     await user.click(screen.getByRole('button', { name: TEXT.scoreboard.close }))
     expect(screen.queryByRole('list', { name: TEXT.table.standings })).toBeNull()
     expect(screen.getByRole('button', { name: TEXT.scoreboard.open })).toBeInTheDocument()
+
+    // Abre de novo e fecha ao clicar fora do placar.
+    await user.click(screen.getByRole('button', { name: TEXT.scoreboard.open }))
+    const drawer = screen.getByRole('complementary', { name: TEXT.table.standings })
+    await user.click(drawer)
+    expect(screen.getByRole('complementary', { name: TEXT.table.standings })).toBeInTheDocument()
+
+    await user.click(document.body)
+    expect(screen.queryByRole('complementary', { name: TEXT.table.standings })).toBeNull()
   })
 
   it('a olhada inicial traz a aba do placar e o aviso flutuante com o contexto', async () => {

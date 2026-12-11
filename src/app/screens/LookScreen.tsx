@@ -10,7 +10,6 @@ import { GameHeader } from '../components/GameHeader'
 import { Hand } from '../components/Hand'
 import { FloatingNotice } from '../components/FloatingNotice'
 import { RulesModal } from '../components/RulesModal'
-import { ScoreboardDrawer } from '../components/ScoreboardDrawer'
 import { useGame } from '../game-context'
 
 interface LookScreenProps {
@@ -41,10 +40,6 @@ export function LookScreen({ onExitGame }: LookScreenProps) {
         onOpenRules={() => setRulesOpen(true)}
         onExitGame={onExitGame ? () => setExitOpen(true) : undefined}
       />
-
-      {/* O placar lateral está aqui desde a olhada: numa partida nova, o
-          leaderboard mostra os zeros e o limite. */}
-      <ScoreboardDrawer />
 
       {/* O contexto da olhada é aviso flutuante: entra, fica um tempo e sai —
           o que persiste é a mão e o prompt. */}
