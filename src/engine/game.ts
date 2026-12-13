@@ -561,12 +561,14 @@ export function applyAction(state: GameState, action: Action, rng: Rng = Math.ra
  * tem o relógio na mão: não é uma ação de jogador, por isso não aparece em
  * `legalActions` — nenhum cliente pode pedir pulo.
  *
- * Semântica por fase: na olhada inicial, desiste das olhadas restantes (as
- * cartas ficam viradas para baixo); no `turn` e no `turn-end`, a vez passa sem
- * jogada e sem pedir tchaca; no `decide` a carta virada já é pública e precisa
- * ir para algum lugar, então o pulo a descarta e a vez passa direto.
+ * Semântica por fase: na olhada inicial, as espiadas que faltam acontecem em
+ * cartas ao acaso — a rodada só começa com todos sabendo 2 cartas, e perder
+ * as olhadas deixaria quem foi pulado em desvantagem permanente; no `turn` e
+ * no `turn-end`, a vez passa sem jogada e sem pedir tchaca; no `decide` a
+ * carta virada já é pública e precisa ir para algum lugar, então o pulo a
+ * descarta e a vez passa direto.
  */
-export function forfeitTurn(state: GameState, playerId: string): GameState {
+export function forfeitTurn(state: GameState, playerId: string, rng: Rng = Math.random): GameState {
   const index = state.players.findIndex((player) => player.id === playerId)
   if (index === -1) {
     throw new RuleError('unknown-player', `Jogador desconhecido: "${playerId}".`)
@@ -577,9 +579,16 @@ export function forfeitTurn(state: GameState, playerId: string): GameState {
     if (next.setupDone[index]) {
       throw new RuleError('setup-already-done', 'A sua olhada do início da rodada já acabou.')
     }
-    next.setupPeeksLeft[index] = 0
-    next.setupDone[index] = true
     next.log.push({ type: 'look-forfeit', playerId })
+    const player = next.players[index]
+    while (next.setupPeeksLeft[index] > 0) {
+      const slots = hiddenSlots(player)
+      const slot = slots[Math.floor(rng() * slots.length)]
+      player.hand[slot].knownByOwner = true
+      next.setupPeeksLeft[index] -= 1
+      next.log.push({ type: 'setup-peek', playerId, slot })
+    }
+    next.setupDone[index] = true
     if (next.setupDone.every(Boolean)) beginTurns(next)
     trimLog(next)
     return next

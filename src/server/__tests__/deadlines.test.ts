@@ -248,6 +248,11 @@ describe('pulo na olhada e casos especiais', () => {
       (entry) => entry.type === 'look-forfeit',
     )
     expect(pulos).toHaveLength(4)
+    // Pular não deixa ninguém sem ver: as espiadas que faltavam caíram em
+    // cartas ao acaso, 2 conhecidas para cada um.
+    for (const player of game.players) {
+      expect(player.hand.filter((slot) => slot.knownByOwner)).toHaveLength(2)
+    }
   })
 
   it('turnSeconds 0 não traz prazo e ninguém é pulado', () => {

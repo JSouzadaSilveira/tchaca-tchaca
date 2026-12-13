@@ -103,7 +103,7 @@ export function describeEvents(
         break
       case 'look-forfeit':
         lines.push(
-          `${name} não concluiu a olhada a tempo: as cartas continuam viradas para baixo.`,
+          `${name} não concluiu a olhada a tempo: as espiadas que faltavam caíram em cartas ao acaso.`,
         )
         break
       case 'flip':

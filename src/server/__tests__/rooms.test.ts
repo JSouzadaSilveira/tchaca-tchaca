@@ -433,11 +433,13 @@ describe('leave', () => {
 
     const game = store.getRoom(code)?.game
     if (!game) throw new Error('a partida sumiu')
-    // A olhada dele acabou na hora: pulo no histórico, cartas continuam baixas.
+    // A olhada dele acabou na hora: pulo no histórico e as espiadas que
+    // faltavam caíram em cartas ao acaso.
     const pulo = game.log.find((entry) => entry.type === 'look-forfeit')
     expect(pulo && pulo.type === 'look-forfeit' ? pulo.playerId : null).toBe(playerId)
     const index = antes.players.findIndex((player) => player.id === playerId)
     expect(game.setupDone[index]).toBe(true)
+    expect(game.players[index].hand.filter((slot) => slot.knownByOwner)).toHaveLength(2)
     // Três conexões vivas: a sala segue de pé, sem erro para quem ficou.
     expect(store.getRoom(code)).toBeDefined()
     expect(seats[0].errors()).toEqual([])

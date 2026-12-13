@@ -24,22 +24,67 @@ import {
 } from './helpers'
 
 describe('pular a olhada', () => {
-  it('zera as olhadas de quem não concluiu e marca a conclusão dele', () => {
+  it('faz as espiadas que faltam em cartas ao acaso e marca a conclusão', () => {
     const game = newGame(4)
     const who = game.players[0].id
-    const state = forfeitTurn(game, who)
+    const state = forfeitTurn(game, who, createSeededRng(7))
     expect(state.setupPeeksLeft[0]).toBe(0)
     expect(state.setupDone[0]).toBe(true)
+    // Exatamente 2 cartas dele ficaram conhecidas, em posições sorteadas.
+    const known = state.players[0].hand
+      .map((slot, index) => (slot.knownByOwner ? index : -1))
+      .filter((index) => index !== -1)
+    expect(known).toHaveLength(2)
     // Os outros continuam pendentes.
     expect(state.setupDone.slice(1)).toEqual([false, false, false])
     expect(state.phase).toBe('setup')
-    // O evento público não cita carta nenhuma.
-    expect(state.log.at(-1)).toEqual({ type: 'look-forfeit', playerId: who })
+    // O histórico conta o pulo e as duas espiadas automáticas; os eventos
+    // públicos citam posição, nunca carta.
+    expect(state.log.slice(-3)).toEqual([
+      { type: 'look-forfeit', playerId: who },
+      { type: 'setup-peek', playerId: who, slot: known[0] },
+      { type: 'setup-peek', playerId: who, slot: known[1] },
+    ])
     expect(publicView(state).look).toEqual({
       pendingIds: game.players.slice(1).map((player) => player.id),
     })
     checkTableInvariants(state)
     checkNoLeak(state)
+  })
+
+  it('quem espiou uma carta antes do prazo ganha só a que falta', () => {
+    const game = newGame(4)
+    const who = game.players[0].id
+    const peeked = applyAction(
+      game,
+      { type: 'setup-peek', playerId: who, slot: 3 },
+      createSeededRng(1),
+    )
+    const state = forfeitTurn(peeked, who, createSeededRng(7))
+    expect(state.setupPeeksLeft[0]).toBe(0)
+    const knownSlots = state.players[0].hand.filter((slot) => slot.knownByOwner)
+    expect(knownSlots).toHaveLength(2)
+    // A que faltava caiu em carta que ele não tinha escolhido.
+    expect(state.players[0].hand[3].knownByOwner).toBe(true)
+    const forfeitAt = state.log.findIndex((entry) => entry.type === 'look-forfeit')
+    const autoPeeks = state.log.slice(forfeitAt + 1).filter(
+      (entry) => entry.type === 'setup-peek' && entry.playerId === who,
+    )
+    expect(autoPeeks).toHaveLength(1)
+    checkNoLeak(state)
+  })
+
+  it('o sorteio das espiadas segue o rng dado', () => {
+    const game = newGame(4)
+    const who = game.players[0].id
+    const withSeed = (seed: number) => forfeitTurn(game, who, createSeededRng(seed))
+    const a = withSeed(3)
+    const b = withSeed(3)
+    const c = withSeed(4)
+    const slotsOf = (state: ReturnType<typeof withSeed>) =>
+      state.players[0].hand.map((slot, index) => (slot.knownByOwner ? index : -1)).filter((index) => index !== -1)
+    expect(slotsOf(a)).toEqual(slotsOf(b))
+    expect(slotsOf(a)).not.toEqual(slotsOf(c))
   })
 
   it('o último pulado começa os turnos com o primeiro jogador', () => {
@@ -57,12 +102,15 @@ describe('pular a olhada', () => {
     checkNoLeak(state)
   })
 
-  it('as cartas de quem foi pulado continuam escondidas', () => {
+  it('na visão de quem foi pulado, as 2 cartas sorteadas aparecem abertas', () => {
     const game = newGame(4)
     const who = game.players[0].id
-    const state = forfeitTurn(game, who)
-    expect(state.players[0].hand.every((slot) => !slot.knownByOwner)).toBe(true)
-    expect(viewFor(state, who).me.hand.every((slot) => slot.kind === 'hidden')).toBe(true)
+    const state = forfeitTurn(game, who, createSeededRng(11))
+    const mine = viewFor(state, who).me.hand
+    expect(mine.filter((slot) => slot.kind === 'known')).toHaveLength(2)
+    expect(mine.filter((slot) => slot.kind === 'hidden')).toHaveLength(2)
+    // E ele fica sem jogadas: a olhada dele acabou.
+    expect(legalActions(state, who)).toEqual([])
     checkNoLeak(state)
   })
 

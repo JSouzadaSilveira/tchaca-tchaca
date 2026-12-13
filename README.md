@@ -56,7 +56,7 @@ Pontos que o plano não define e foram assumidos. Ajuste se não for assim:
 O modo online assumiu decisões próprias:
 
 - **Tempo por turno**: o anfitrião escolhe na criação da sala — 15/30/60 segundos, outro valor ou sem limite (padrão: 30). O prazo vale para cada turno de jogo (do início até passar a vez) e para concluir a própria olhada inicial.
-- **Tempo esgotado, a vez é pulada**: quem demora perde o turno sem virar carta. Se já havia virado (fase de decisão), a carta virada é descartada e a vez passa. Na olhada, quem é pulado mantém as cartas viradas para baixo. Um pulo nunca pede tchaca-tchaca, e a volta final pode ser fechada por pulos. Quem desconecta também tem os turnos pulados no prazo — reconectar mostra os pulos no histórico.
+- **Tempo esgotado, a vez é pulada**: quem demora perde o turno sem virar carta. Se já havia virado (fase de decisão), a carta virada é descartada e a vez passa. Na olhada, as espiadas que faltavam a quem foi pulado caem em cartas ao acaso — todo mundo começa a rodada sabendo 2 cartas. Um pulo nunca pede tchaca-tchaca, e a volta final pode ser fechada por pulos. Quem desconecta também tem os turnos pulados no prazo — reconectar mostra os pulos no histórico.
 - Fora da vez, o jogador continua vendo a mesa e a própria mão, com um aviso de quem está na vez e o cronômetro; os controles só ficam ativos para quem está na vez.
 - Depois de uma rodada, qualquer jogador conectado pode pedir a próxima.
 - No fim do jogo, o anfitrião pode começar outra partida com os mesmos jogadores.
