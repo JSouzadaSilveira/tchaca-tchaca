@@ -55,7 +55,7 @@ export function topOf(pile: Card[]): Card {
   return top
 }
 
-/** Passa pela distribuição: cada jogador olha as cartas 0 e 1 e confirma. Sai na fase `turn`. */
+/** Passa pela distribuição: cada jogador olha as cartas 0 e 1; a segunda já conclui. Sai na fase `turn`. */
 export function finishSetup(state: GameState, rng: Rng = createSeededRng(3)): GameState {
   let current = state
   while (current.phase === 'setup') {

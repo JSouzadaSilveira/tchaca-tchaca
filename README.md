@@ -29,8 +29,8 @@ Abra o endereço que aparece no terminal (por padrão, `http://localhost:5173`).
 ## Como jogar
 
 1. Na tela inicial, preencha o seu nome (fica guardado no aparelho) e escolha: criar uma sala ou entrar com o código que o anfitrião compartilhou.
-2. Antes da primeira ação vem a olhada inicial, que não é um turno: todos veem 2 das próprias cartas ao mesmo tempo. Quando o último conclui, a rodada começa com o jogador sorteado.
-3. No turno, escolha uma ação: virar a carta do monte, espiar uma carta ou pegar do descarte.
+2. Antes da primeira ação vem a olhada inicial, que não é um turno: todos veem 2 das próprias cartas ao mesmo tempo. Quando o último termina de olhar, a rodada começa com o jogador sorteado.
+3. No turno, escolha uma ação: virar a carta do monte, espiar uma carta ou pegar do descarte. Dá para jogar pelos botões do painel ou direto na mesa — clique no monte, numa carta oculta da sua mão ou no topo do descarte.
 4. Depois de agir, passe a vez ou peça tchaca-tchaca.
 
 A tela "Como jogar", dentro do jogo, explica as regras completas.
@@ -39,7 +39,7 @@ A tela "Como jogar", dentro do jogo, explica as regras completas.
 
 - Dois baralhos (104 cartas). Ás vale 1, os números valem o valor da carta, Valete e Dama valem 10 e Rei vale 0.
 - Uma carta do monte é virada para começar o descarte. O primeiro jogador já pode pegá-la no primeiro turno.
-- Cada jogador recebe 4 cartas e olha 2 delas no início da rodada. A olhada não é um turno e todos olham ao mesmo tempo. A rodada começa quando todos concluem, com o jogador sorteado.
+- Cada jogador recebe 4 cartas e olha 2 delas no início da rodada. A olhada não é um turno e todos olham ao mesmo tempo; ver as duas cartas já conclui a olhada, sem confirmação. A rodada começa quando todos terminam, com o jogador sorteado.
 - **Comprar carta:** só quem virou vê a carta. Trocando, ela entra na mão em segredo e a carta que sai vai à vista para o descarte; descartando, ela entra no descarte à vista.
 - **Espiar:** o jogador compra uma carta e a descarta direto, e olha uma carta própria que estava virada para baixo.
 - **Pegar do descarte:** a carta do topo vai para a mão no lugar de uma carta, que vai para o descarte.

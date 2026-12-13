@@ -30,7 +30,9 @@ export function TableScreen() {
   const handMode: SelectionMode =
     phase === 'decide' || (phase === 'turn' && pending === 'take')
       ? 'any'
-      : phase === 'turn' && pending === 'peek'
+      // Na vez, as cartas ocultas são o botão da espiada: clicar nelas joga,
+      // com ou sem o modo de escolha aberto pelo painel.
+      : phase === 'turn' && can('peek')
         ? 'hidden'
         : 'none'
 
@@ -38,12 +40,19 @@ export function TableScreen() {
     // Online a jogada anterior pode ainda estar a caminho: não acumula outra.
     if (busy) return
     if (phase === 'decide' && can('keep-flipped')) send({ type: 'keep-flipped', playerId: me.id, slot })
-    else if (phase === 'turn' && pending === 'peek' && can('peek')) {
+    else if (phase === 'turn' && pending !== 'take' && can('peek')) {
       send({ type: 'peek', playerId: me.id, slot })
     } else if (phase === 'turn' && pending === 'take' && can('take-discard')) {
       send({ type: 'take-discard', playerId: me.id, slot })
     }
   }
+
+  // As pilhas seguem a mesma regra da mão: só a jogada legal da vez vira
+  // botão, e escolha pendente congela o centro da mesa.
+  const pileReady = !busy && pending === 'none'
+  const onDraw = pileReady && can('flip') ? () => send({ type: 'flip', playerId: me.id }) : undefined
+  const onTakeDiscard =
+    pileReady && can('take-discard') ? () => setPending('take') : undefined
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-6xl px-3 py-3 sm:px-4 sm:py-4 xl:max-w-7xl">
@@ -68,6 +77,8 @@ export function TableScreen() {
               // jogador (o ator), nunca da mesa pública.
               flipped={view.flipped}
               flippedHidden={view.phase === 'decide' && !view.flipped}
+              onDraw={onDraw}
+              onTakeDiscard={onTakeDiscard}
             />
           </section>
 

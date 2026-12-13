@@ -95,15 +95,10 @@ describe('criação da partida', () => {
 })
 
 describe('olhada inicial', () => {
-  /** As duas olhadas de um jogador, nas posições 2 e 3. */
+  /** As duas olhadas de um jogador, nas posições 2 e 3: a segunda já conclui. */
   function lookTwice(state: GameState, who: string): GameState {
     const once = applyAction(state, { type: 'setup-peek', playerId: who, slot: 2 })
     return applyAction(once, { type: 'setup-peek', playerId: who, slot: 3 })
-  }
-
-  /** Conclui a olhada de quem já viu as duas cartas. */
-  function finishLook(state: GameState, who: string): GameState {
-    return applyAction(state, { type: 'setup-done', playerId: who })
   }
 
   it.each([2, 4, 5, 6])(
@@ -132,10 +127,12 @@ describe('olhada inicial', () => {
     state = applyAction(state, { type: 'setup-peek', playerId: who, slot: 1 })
     expect(state.setupPeeksLeft[0]).toBe(0)
     expect(state.phase).toBe('setup')
-    expect(legalActions(state, who).map((action) => action.type)).toEqual(['setup-done'])
+    // Olhou as duas: concluiu, sem confirmação e sem mais jogadas.
+    expect(state.setupDone[0]).toBe(true)
+    expect(legalActions(state, who)).toEqual([])
     expect(
       errorCode(() => applyAction(state, { type: 'setup-peek', playerId: who, slot: 2 })),
-    ).toBe('no-peeks-left')
+    ).toBe('setup-already-done')
   })
 
   it('não dá para olhar a mesma carta duas vezes', () => {
@@ -157,12 +154,13 @@ describe('olhada inicial', () => {
     }
   })
 
-  it('não dá para concluir antes das duas olhadas', () => {
+  it('depois de uma olhada só, ainda não concluiu e pode olhar a outra', () => {
     const game = newGame(4)
     const who = game.players[0].id
     const state = applyAction(game, { type: 'setup-peek', playerId: who, slot: 2 })
-    expect(errorCode(() => applyAction(state, { type: 'setup-done', playerId: who }))).toBe(
-      'peeks-pending',
+    expect(state.setupDone[0]).toBe(false)
+    expect(new Set(legalActions(state, who).map((action) => action.type))).toEqual(
+      new Set(['setup-peek']),
     )
   })
 
@@ -186,17 +184,16 @@ describe('olhada inicial', () => {
     expect(legalActions(game, 'ninguem')).toEqual([])
   })
 
-  it('a rodada só começa quando todos concluem, cada um com exatamente 2 cartas vistas', () => {
+  it('a rodada só começa quando todos olham, cada um com exatamente 2 cartas vistas', () => {
     const game = newGame(5)
     let state = game
     // A ordem entre os jogadores não importa mais: cada um cuida das próprias.
-    for (const player of game.players) {
+    const [last, ...rest] = game.players
+    for (const player of rest) {
       state = lookTwice(state, player.id)
     }
     expect(state.phase).toBe('setup')
-    for (const player of game.players) {
-      state = finishLook(state, player.id)
-    }
+    state = lookTwice(state, last.id)
     expect(state.phase).toBe('turn')
     expect(state.actorIndex).toBe(game.firstPlayerIndex)
     expect(
@@ -206,7 +203,7 @@ describe('olhada inicial', () => {
     ).toBe(true)
   })
 
-  it('quem abre a rodada também conclui a olhada, quando quiser', () => {
+  it('quem abre a rodada também conclui a olhada e joga em seguida', () => {
     const game = newGame(4)
     const first = game.firstPlayerIndex
     const firstId = game.players[first].id
@@ -214,21 +211,22 @@ describe('olhada inicial', () => {
 
     let state = game
     for (const who of others) {
-      state = finishLook(lookTwice(state, who), who)
+      state = lookTwice(state, who)
     }
     // Ainda falta o primeiro: a rodada não começou.
     expect(state.phase).toBe('setup')
     expect(state.setupDone[first]).toBe(false)
 
-    state = finishLook(lookTwice(state, firstId), firstId)
+    state = lookTwice(state, firstId)
     expect(state.phase).toBe('turn')
     expect(state.actorIndex).toBe(first)
     expect(new Set(legalActions(state).map((action) => action.type))).toEqual(
       new Set(['flip', 'peek', 'take-discard']),
     )
-    expect(errorCode(() => applyAction(state, { type: 'setup-done', playerId: firstId }))).toBe(
-      'wrong-phase',
-    )
+    // Fora do setup, a olhada é recusada por fase, não por regra da olhada.
+    expect(
+      errorCode(() => applyAction(state, { type: 'setup-peek', playerId: firstId, slot: 0 })),
+    ).toBe('wrong-phase')
   })
 
   it('no primeiro turno, o primeiro jogador já pode pegar a carta virada no início', () => {
@@ -270,11 +268,11 @@ describe('olhada inicial', () => {
     expect(publicView(game).look).toEqual({ pendingIds: ids })
 
     const [firstId, secondId] = ids
+    // Olhou as duas: concluiu e sai da lista de pendentes.
     const afterOne = lookTwice(game, firstId)
-    // Olhou, mas ainda não concluiu: continua pendente.
-    expect(publicView(afterOne).look).toEqual({ pendingIds: ids })
-    const doneOne = finishLook(afterOne, firstId)
-    expect(publicView(doneOne).look).toEqual({ pendingIds: [secondId, ids[2], ids[3]] })
+    expect(publicView(afterOne).look).toEqual({ pendingIds: [secondId, ids[2], ids[3]] })
+    const afterTwo = lookTwice(afterOne, secondId)
+    expect(publicView(afterTwo).look).toEqual({ pendingIds: [ids[2], ids[3]] })
   })
 
   it('na rodada seguinte, a olhada recomeça para todos', () => {

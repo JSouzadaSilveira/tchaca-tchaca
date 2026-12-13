@@ -1,4 +1,5 @@
-// Monte, descarte e a carta virada da ação 1, no centro da mesa.
+// Monte, descarte e a carta virada da ação 1, no centro da mesa. Monte e
+// descarte são jogadas: quando o callback vem preenchido, clicar neles joga.
 import type { ReactNode } from 'react'
 import type { Card } from '../../engine'
 import { TEXT, cardName } from '../../i18n/pt-BR'
@@ -12,18 +13,41 @@ interface PilesProps {
   flipped: Card | null
   /** True quando alguém virou e este jogador não é quem virou: mostra o lugar, sem a carta. */
   flippedHidden?: boolean
+  /** Comprar do monte; ausente quando a jogada não é legal para quem olha. */
+  onDraw?: () => void
+  /** Pegar o topo do descarte (abre a escolha da carta a trocar). */
+  onTakeDiscard?: () => void
 }
 
-export function Piles({ drawCount, discardTop, discardCount, flipped, flippedHidden }: PilesProps) {
+export function Piles({
+  drawCount,
+  discardTop,
+  discardCount,
+  flipped,
+  flippedHidden,
+  onDraw,
+  onTakeDiscard,
+}: PilesProps) {
   return (
     <div className="flex flex-wrap items-end justify-center gap-4 sm:gap-8">
-      <Pile label={TEXT.table.drawPile} note={TEXT.table.cardCount(drawCount)}>
+      <Pile
+        label={TEXT.table.drawPile}
+        note={TEXT.table.cardCount(drawCount)}
+        onClick={onDraw}
+        ariaLabel={`${TEXT.table.drawPile}: ${TEXT.table.flip}. ${TEXT.table.tapToChoose}`}
+      >
         <CardBack className="w-20 sm:w-24 lg:w-32 xl:w-40 2xl:w-48" />
       </Pile>
       <Pile
         label={TEXT.table.discardPile}
         // O nome por extenso dá para ler mesmo quando a carta é pequena.
         note={discardTop ? TEXT.table.discardTop(discardTop, discardCount) : TEXT.table.emptyDiscard}
+        onClick={discardTop ? onTakeDiscard : undefined}
+        ariaLabel={
+          discardTop
+            ? `${TEXT.table.discardPile}: ${TEXT.table.takeDiscard} — ${cardName(discardTop)}. ${TEXT.table.tapToChoose}`
+            : undefined
+        }
       >
         {discardTop ? (
           // A key por carta é o gatilho: trocou o topo do descarte, a carta entra.
@@ -57,10 +81,36 @@ export function Piles({ drawCount, discardTop, discardCount, flipped, flippedHid
   )
 }
 
-function Pile({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
+function Pile({
+  label,
+  note,
+  onClick,
+  ariaLabel,
+  children,
+}: {
+  label: string
+  note?: string
+  /** Presente só quando a pilha é uma jogada da vez: o clique é a jogada. */
+  onClick?: () => void
+  ariaLabel?: string
+  children: ReactNode
+}) {
   return (
     <div className="flex flex-col items-center gap-1">
-      {children}
+      {/* Mesma affordance dos botões de carta da mão (Hand): levanta no
+          hover, afunda no toque e contorna no foco de teclado. */}
+      {onClick ? (
+        <button
+          type="button"
+          onClick={onClick}
+          aria-label={ariaLabel}
+          className="cursor-pointer rounded-lg transition duration-150 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold active:scale-95"
+        >
+          {children}
+        </button>
+      ) : (
+        children
+      )}
       <span className="text-sm font-semibold">{label}</span>
       {note && <span className="max-w-40 text-center text-xs text-card-ink/70">{note}</span>}
     </div>

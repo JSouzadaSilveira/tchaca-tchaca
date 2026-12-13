@@ -19,10 +19,9 @@ const STEP_LIMIT = 80_000
  * do descarte.
  */
 const LONG_ROUND_TURNS = 800
-/** As dez jogadas do jogo, para conferir que todas foram exercitadas. */
+/** As nove jogadas do jogo, para conferir que todas foram exercitadas. */
 const ALL_ACTION_TYPES: Action['type'][] = [
   'setup-peek',
-  'setup-done',
   'flip',
   'keep-flipped',
   'discard-flipped',

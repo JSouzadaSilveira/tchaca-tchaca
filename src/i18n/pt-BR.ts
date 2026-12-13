@@ -101,8 +101,6 @@ export function describeEvents(
       case 'setup-peek':
         lines.push(`${name} olhou a ${slotName(event.slot)} carta.`)
         break
-      case 'setup-done':
-        break
       case 'look-forfeit':
         lines.push(
           `${name} não concluiu a olhada a tempo: as cartas continuam viradas para baixo.`,
@@ -272,9 +270,7 @@ export const TEXT = {
       `Carta virada no início: ${cardName(card)}. Ela começa o descarte, e quem abrir a rodada já pode pegá-la.`,
     pickTwo: 'Toque nas 2 cartas que você quer ver.',
     pickOne: 'Escolha mais uma carta para ver.',
-    done: 'Estas são as suas cartas.',
-    finish: 'Concluir olhada',
-    // Depois de concluir: a rodada só começa quando todos concluírem.
+    // Depois de olhar as duas: a rodada só começa quando todos terminarem.
     waiting: 'Aguardando quem ainda está olhando…',
   },
   log: {

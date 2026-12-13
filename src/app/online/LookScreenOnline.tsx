@@ -1,6 +1,6 @@
 // Tela da olhada inicial no modo online. Todos olham ao mesmo tempo: cada um
-// vê 2 das próprias cartas e conclui a própria olhada; a rodada começa quando
-// o último conclui.
+// vê 2 das próprias cartas — a segunda já conclui; a rodada começa quando o
+// último termina de olhar.
 import { useState } from 'react'
 import { TEXT } from '../../i18n/pt-BR'
 import { CardFace } from '../components/Card'
@@ -19,14 +19,7 @@ export function LookScreenOnline() {
 
   const { me } = view
   const setupPeeksLeft = me.setupPeeksLeft
-  const done = setupPeeksLeft === 0
-  // O servidor é quem sabe: o botão só existe quando o `setup-done` é legal.
-  const canFinish = view.legal.some((action) => action.type === 'setup-done')
-  const prompt = done
-    ? TEXT.look.done
-    : setupPeeksLeft === 1
-      ? TEXT.look.pickOne
-      : TEXT.look.pickTwo
+  const prompt = setupPeeksLeft === 1 ? TEXT.look.pickOne : TEXT.look.pickTwo
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 px-4 py-5">
@@ -66,20 +59,10 @@ export function LookScreenOnline() {
         <Countdown deadline={turnDeadline ?? null} />
         <Hand
           hand={me.hand}
-          mode={done ? 'none' : 'hidden'}
+          mode="hidden"
           onSelect={(slot) => send({ type: 'setup-peek', playerId: me.id, slot })}
         />
       </section>
-
-      {canFinish && (
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => send({ type: 'setup-done', playerId: me.id })}
-        >
-          {TEXT.look.finish}
-        </button>
-      )}
 
       {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
     </div>

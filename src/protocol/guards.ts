@@ -30,7 +30,6 @@ export function isAction(value: unknown): value is Action {
     case 'take-discard':
     case 'keep-flipped':
       return isString(value.playerId) && typeof value.slot === 'number'
-    case 'setup-done':
     case 'flip':
     case 'discard-flipped':
     case 'end-turn':

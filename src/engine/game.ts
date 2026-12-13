@@ -32,7 +32,6 @@ export type RuleErrorCode =
   | 'invalid-slot'
   | 'card-already-known'
   | 'no-peeks-left'
-  | 'peeks-pending'
   | 'setup-already-done'
   | 'empty-discard'
   | 'tchaca-already-called'
@@ -166,18 +165,15 @@ function hiddenSlots(player: PlayerState): number[] {
   return slots
 }
 
-/** Jogadas de um jogador na olhada inicial: ver as cartas escondidas e concluir. */
+/** Jogadas de um jogador na olhada inicial: ver as cartas escondidas. */
 function setupActions(state: GameState, index: number): Action[] {
   const who = state.players[index].id
   if (state.setupDone[index]) return []
-  if (state.setupPeeksLeft[index] > 0) {
-    return hiddenSlots(state.players[index]).map((slot) => ({
-      type: 'setup-peek',
-      playerId: who,
-      slot,
-    }))
-  }
-  return [{ type: 'setup-done', playerId: who }]
+  return hiddenSlots(state.players[index]).map((slot) => ({
+    type: 'setup-peek',
+    playerId: who,
+    slot,
+  }))
 }
 
 /**
@@ -423,7 +419,8 @@ export function applyAction(state: GameState, action: Action, rng: Rng = Math.ra
 
   switch (action.type) {
     // Olhada inicial: todos veem 2 das suas cartas ao mesmo tempo, cada um por
-    // si. Não é um turno e não há ordem.
+    // si. Não é um turno e não há ordem. Olhar as duas já conclui — não existe
+    // confirmação: quando o último termina, a rodada começa.
     case 'setup-peek': {
       const index = setupIndexOf(next, action.playerId)
       requirePhase(next, 'setup')
@@ -437,21 +434,10 @@ export function applyAction(state: GameState, action: Action, rng: Rng = Math.ra
       next.players[index].hand[action.slot].knownByOwner = true
       next.setupPeeksLeft[index] -= 1
       next.log.push({ type: 'setup-peek', playerId: action.playerId, slot: action.slot })
-      break
-    }
-    // Conclui a própria olhada. Quando o último conclui, a rodada começa.
-    case 'setup-done': {
-      const index = setupIndexOf(next, action.playerId)
-      requirePhase(next, 'setup')
-      if (next.setupPeeksLeft[index] > 0) {
-        throw new RuleError('peeks-pending', 'Ainda faltam olhadas neste início de rodada.')
+      if (next.setupPeeksLeft[index] === 0) {
+        next.setupDone[index] = true
+        if (next.setupDone.every(Boolean)) beginTurns(next)
       }
-      if (next.setupDone[index]) {
-        throw new RuleError('setup-already-done', 'A sua olhada do início da rodada já acabou.')
-      }
-      next.setupDone[index] = true
-      next.log.push({ type: 'setup-done', playerId: action.playerId })
-      if (next.setupDone.every(Boolean)) beginTurns(next)
       break
     }
 

@@ -119,7 +119,6 @@ export interface RoundRecord {
 export type PublicEvent =
   | { type: 'discard-start'; card: Card }
   | { type: 'setup-peek'; playerId: string; slot: number }
-  | { type: 'setup-done'; playerId: string }
   | { type: 'look-forfeit'; playerId: string }
   | { type: 'flip'; playerId: string }
   | { type: 'keep-flipped'; playerId: string; slot: number; discarded: Card }
@@ -144,7 +143,6 @@ export type PublicEvent =
  */
 export type Action =
   | { type: 'setup-peek'; playerId: string; slot: number }
-  | { type: 'setup-done'; playerId: string }
   | { type: 'flip'; playerId: string }
   | { type: 'keep-flipped'; playerId: string; slot: number }
   | { type: 'discard-flipped'; playerId: string }

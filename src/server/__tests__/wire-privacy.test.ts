@@ -45,7 +45,8 @@ describe('privacidade no fio', () => {
     const readState = (): GameState | null => store.getRoom(code)?.game ?? null
 
     const host = fakeConnection(readState)
-    store.handleMessage(host.conn, JSON.stringify({ type: 'create', name: 'Ana' }))
+    // Limite alto: a partida não pode acabar antes das 40 jogadas do roteiro.
+    store.handleMessage(host.conn, JSON.stringify({ type: 'create', name: 'Ana', scoreLimit: 500 }))
     code = joinedOf(host).code
     const fakes = [host]
     for (const name of ['Bia', 'Ciro', 'Duda']) {

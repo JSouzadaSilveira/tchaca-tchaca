@@ -36,6 +36,12 @@ function agir(store: RoomStore, conn: { send: (p: string) => void }, action: obj
   store.handleMessage(conn as never, raw({ type: 'action', action }))
 }
 
+/** O lugar conclui a própria olhada: vê as cartas 0 e 1 — a segunda já conclui. */
+function olharTudo(store: RoomStore, conn: { send: (p: string) => void }): void {
+  agir(store, conn, { type: 'setup-peek', playerId: 'x', slot: 0 })
+  agir(store, conn, { type: 'setup-peek', playerId: 'x', slot: 1 })
+}
+
 /** Prazo no último sync de um lugar. */
 function prazoOf(fake: ReturnType<typeof fakeConnection>): TurnDeadline | null {
   return lastSync(fake).game?.turnDeadline ?? null
@@ -79,11 +85,9 @@ describe('prazo na olhada inicial', () => {
       expect(prazos[index]?.playerId).toBe(sentados[index].playerId)
       expect(prazos[index]?.endsAt).toBe(prazos[0]?.endsAt)
     }
-    // O primeiro conclui e para de receber prazo.
+    // O primeiro conclui (a segunda olhada já conclui) e para de receber prazo.
     const primeiro = sentados[0]
-    agir(store, primeiro.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 0 })
-    agir(store, primeiro.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 1 })
-    agir(store, primeiro.fake.conn, { type: 'setup-done', playerId: 'x' })
+    olharTudo(store, primeiro.fake.conn)
     expect(prazoOf(seats[0])).toBeNull()
     // Os demais continuam com o mesmo instante de antes.
     expect(prazoOf(seats[1])?.endsAt).toBe(prazos[1]?.endsAt)
@@ -96,9 +100,7 @@ describe('prazo nos turnos', () => {
     const sentados = seatConnections(seats)
     // Todos concluem a olhada na mão para chegar aos turnos.
     for (const seat of sentados) {
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 0 })
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 1 })
-      agir(store, seat.fake.conn, { type: 'setup-done', playerId: 'x' })
+      olharTudo(store, seat.fake.conn)
     }
     const game = store.getRoom(code)?.game
     if (!game || game.phase !== 'turn') throw new Error('os turnos não começaram')
@@ -130,9 +132,7 @@ describe('prazo nos turnos', () => {
     const { store, code, seats, avancar, agora } = salaComPartida(15)
     const sentados = seatConnections(seats)
     for (const seat of sentados) {
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 0 })
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 1 })
-      agir(store, seat.fake.conn, { type: 'setup-done', playerId: 'x' })
+      olharTudo(store, seat.fake.conn)
     }
     const antes = prazoOf(seats[0])
     const actor = seatOf(sentados, store, code)
@@ -155,9 +155,7 @@ describe('prazo nos turnos', () => {
     const { store, code, seats, avancar } = salaComPartida(15)
     const sentados = seatConnections(seats)
     for (const seat of sentados) {
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 0 })
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 1 })
-      agir(store, seat.fake.conn, { type: 'setup-done', playerId: 'x' })
+      olharTudo(store, seat.fake.conn)
     }
     avancar(15_000) // exatamente no instante do vencimento
     const game = store.getRoom(code)?.game
@@ -180,9 +178,7 @@ describe('prazo nos turnos', () => {
     const { store, code, seats, avancar } = salaComPartida(15)
     const sentados = seatConnections(seats)
     for (const seat of sentados) {
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 0 })
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 1 })
-      agir(store, seat.fake.conn, { type: 'setup-done', playerId: 'x' })
+      olharTudo(store, seat.fake.conn)
     }
     const game = store.getRoom(code)?.game
     if (!game) throw new Error('partida sumiu')
@@ -205,9 +201,7 @@ describe('prazo nos turnos', () => {
     const { store, code, seats, avancar } = salaComPartida(15)
     const sentados = seatConnections(seats)
     for (const seat of sentados) {
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 0 })
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 1 })
-      agir(store, seat.fake.conn, { type: 'setup-done', playerId: 'x' })
+      olharTudo(store, seat.fake.conn)
     }
     const game = store.getRoom(code)?.game
     if (!game) throw new Error('partida sumiu')
@@ -261,9 +255,7 @@ describe('pulo na olhada e casos especiais', () => {
     const sentados = seatConnections(seats)
     expect(prazoOf(seats[0])).toBeNull()
     for (const seat of sentados) {
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 0 })
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 1 })
-      agir(store, seat.fake.conn, { type: 'setup-done', playerId: 'x' })
+      olharTudo(store, seat.fake.conn)
     }
     avancar(10 * 60_000)
     store.checkDeadlines()
@@ -279,9 +271,7 @@ describe('pulo na olhada e casos especiais', () => {
     const { store, code, seats, avancar } = salaComPartida(15)
     const sentados = seatConnections(seats)
     for (const seat of sentados) {
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 0 })
-      agir(store, seat.fake.conn, { type: 'setup-peek', playerId: 'x', slot: 1 })
-      agir(store, seat.fake.conn, { type: 'setup-done', playerId: 'x' })
+      olharTudo(store, seat.fake.conn)
     }
     // Quem abre age rápido e pede tchaca-tchaca (quem abre não é sempre p1).
     const primeiro = seatOf(sentados, store, code)

@@ -9,7 +9,7 @@ import {
   actorId as actorIdOf,
   newGame,
 } from '../../engine/__tests__/helpers'
-import { TEXT } from '../../i18n/pt-BR'
+import { TEXT, cardName } from '../../i18n/pt-BR'
 import { beforeRoundEnd, facesOnScreen, handFaceIds, knownTable } from './online-fixtures'
 import {
   deadlineFor,
@@ -73,6 +73,67 @@ describe('mesa online', () => {
 
     expect(sockets[0].sentPayloads()).toEqual([
       { type: 'action', action: { type: 'take-discard', playerId: id, slot: 2 } },
+    ])
+  })
+
+  it('clicar no monte compra a carta, e enquanto a jogada viaja nada mais responde', async () => {
+    const state = knownTable()
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    const id = enterGame(sockets, state)
+
+    await user.click(
+      screen.getByRole('button', {
+        name: `${TEXT.table.drawPile}: ${TEXT.table.flip}. ${TEXT.table.tapToChoose}`,
+      }),
+    )
+    expect(sockets[0].sentPayloads()).toEqual([
+      { type: 'action', action: { type: 'flip', playerId: id } },
+    ])
+
+    // A jogada está a caminho: as pilhas perdem o clique e a mão não acumula.
+    expect(screen.queryByRole('button', { name: new RegExp(`^${TEXT.table.discardPile}:`) })).toBeNull()
+    await user.click(
+      screen.getByRole('button', { name: /quarta posição.*Toque para escolher/ }),
+    )
+    expect(sockets[0].sentPayloads()).toHaveLength(1)
+  })
+
+  it('clicar na carta do descarte abre a troca, e a carta da mão fecha a jogada', async () => {
+    const state = knownTable()
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    const id = enterGame(sockets, state)
+    const top = state.discardPile.at(-1)
+    if (!top) throw new Error('descarte vazio no fixture')
+
+    await user.click(
+      screen.getByRole('button', {
+        name: `${TEXT.table.discardPile}: ${TEXT.table.takeDiscard} — ${cardName(top)}. ${TEXT.table.tapToChoose}`,
+      }),
+    )
+    // A escolha é local: nada sai antes de tocar numa carta.
+    expect(sockets[0].sentPayloads()).toEqual([])
+
+    await user.click(
+      screen.getByRole('button', { name: /terceira posição.*Toque para escolher/ }),
+    )
+    expect(sockets[0].sentPayloads()).toEqual([
+      { type: 'action', action: { type: 'take-discard', playerId: id, slot: 2 } },
+    ])
+  })
+
+  it('clicar numa carta oculta da própria mão espia direto, sem modo de escolha', async () => {
+    const state = knownTable()
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    const id = enterGame(sockets, state)
+
+    await user.click(
+      screen.getByRole('button', { name: /quarta posição.*Toque para escolher/ }),
+    )
+    expect(sockets[0].sentPayloads()).toEqual([
+      { type: 'action', action: { type: 'peek', playerId: id, slot: 3 } },
     ])
   })
 
@@ -173,7 +234,7 @@ describe('mesa online', () => {
     expect(screen.getByText(TEXT.online.status.disconnected(off.name))).toBeInTheDocument()
   })
 
-  it('na olhada inicial, cada um olha as próprias cartas contra o relógio e conclui', async () => {
+  it('na olhada inicial, cada um olha as próprias cartas contra o relógio e a segunda já conclui', async () => {
     const state = newGame(4)
     const viewer = state.players[0]
     const room = roomOf(
@@ -206,24 +267,18 @@ describe('mesa online', () => {
       { type: 'action', action: { type: 'setup-peek', playerId: viewer.id, slot: 0 } },
     ])
 
-    // O servidor confirma as olhadas: as cartas aparecem e dá para concluir.
-    const peeked = applyAction(
-      applyAction(state, { type: 'setup-peek', playerId: viewer.id, slot: 2 }),
-      { type: 'setup-peek', playerId: viewer.id, slot: 0 },
-    )
+    // O servidor confirma a primeira: a carta aparece, falta a segunda.
+    const peekedOnce = applyAction(state, { type: 'setup-peek', playerId: viewer.id, slot: 2 })
+    serverPush(sockets[0], { type: 'sync', room, game: gameSyncFor(peekedOnce, viewer.id) })
+    expect(handFaceIds()).toEqual([viewer.hand[2].card.id])
+
+    // Confirmada a segunda, a olhada acabou — sem confirmação: direto à espera.
+    const peeked = applyAction(peekedOnce, {
+      type: 'setup-peek',
+      playerId: viewer.id,
+      slot: 0,
+    })
     serverPush(sockets[0], { type: 'sync', room, game: gameSyncFor(peeked, viewer.id) })
-    expect(handFaceIds()).toEqual([viewer.hand[0].card.id, viewer.hand[2].card.id])
-
-    await user.click(screen.getByRole('button', { name: TEXT.look.finish }))
-    expect(sockets[0].sentPayloads()).toEqual([
-      { type: 'action', action: { type: 'setup-peek', playerId: viewer.id, slot: 2 } },
-      { type: 'action', action: { type: 'setup-peek', playerId: viewer.id, slot: 0 } },
-      { type: 'action', action: { type: 'setup-done', playerId: viewer.id } },
-    ])
-
-    // Concluída a própria olhada, passa a esperar os outros, sem carta na tela.
-    const done = applyAction(peeked, { type: 'setup-done', playerId: viewer.id })
-    serverPush(sockets[0], { type: 'sync', room, game: gameSyncFor(done, viewer.id) })
     expect(screen.getByText(TEXT.look.waiting)).toBeInTheDocument()
     const pending = state.players.slice(1).map((p) => p.name)
     expect(screen.getByText(TEXT.online.status.looking(pending.length, pending.join(', ')))).toBeInTheDocument()
@@ -249,7 +304,11 @@ describe('mesa online', () => {
     expect(screen.queryByRole('button', { name: /^Comprar carta/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Espiar carta/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Pegar do descarte/ })).toBeNull()
-    // A mesa continua à vista: a própria mão segue desenhada.
+    // Nem as pilhas são jogada: fora da vez, o centro da mesa não responde.
+    expect(screen.queryByRole('button', { name: new RegExp(`^${TEXT.table.drawPile}:`) })).toBeNull()
+    expect(screen.queryByRole('button', { name: new RegExp(`^${TEXT.table.discardPile}:`) })).toBeNull()
+    // E a própria mão segue desenhada, com as ocultas fora do alcance do toque.
+    expect(screen.queryByRole('button', { name: /quarta posição/ })).toBeNull()
     expect(handFaceIds()).toHaveLength(2)
   })
 
