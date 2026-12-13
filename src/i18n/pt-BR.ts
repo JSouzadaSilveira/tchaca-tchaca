@@ -172,50 +172,18 @@ export function describeEvents(
 }
 
 export const TEXT = {
-  menu: {
-    tagline: 'O baralho na mesa, todo mundo junto.',
-    play: 'Jogar',
-    or: 'OU',
-    sameDevice: {
-      title: 'No mesmo aparelho',
-      hint: '2 a 6 pessoas, um aparelho passando de mão em mão.',
-    },
-    online: {
-      title: 'Online',
-      hint: 'Crie uma sala e chame os amigos, cada um do seu aparelho.',
-    },
-  },
   setup: {
-    title: 'Nova partida',
-    intro: 'De 2 a 6 pessoas no mesmo aparelho. Vence quem somar menos pontos.',
-    playerCount: 'Número de jogadores',
-    player: (index: number) => `Jogador ${index}`,
-    defaultName: (index: number) => `Jogador ${index}`,
-    names: 'Nomes',
     scoreLimit: 'Pontuação-limite',
     scoreLimitHint:
       'Quando alguém chega a esse total, a partida acaba e ganha quem tiver menos pontos.',
-    customLimit: 'Outro valor',
-    start: 'Começar partida',
+    customLimit: 'Outro valor (pontos)',
     rules: 'Como jogar',
-    back: 'Voltar ao menu',
-    nameTaken: 'Cada jogador precisa de um nome diferente.',
-    nameBlank: 'Todo jogador precisa de um nome.',
     limitInvalid: 'A pontuação-limite precisa ser um número inteiro maior que zero.',
   },
   pass: {
-    handOver: (name: string) => `Passe o aparelho para ${name}`,
-    lookTitle: 'Olhada inicial',
-    lookHint: (name: string) => `${name}, veja 2 das suas 4 cartas.`,
-    lookWho: 'Quem está com o aparelho toca no próprio nome para ver as cartas.',
     lookProgress: (done: number, total: number) => `Já viram as cartas: ${done} de ${total}`,
     turnHint: (name: string) => `É a vez de ${name}.`,
-    finalLap: (name: string) => `Rodada final: ${name} pediu tchaca-tchaca.`,
     roundOver: (round: number) => `Rodada ${round} encerrada`,
-    roundOverHint: 'Todas as cartas serão mostradas. Deixe o aparelho ao alcance de todos.',
-    gameOver: 'Fim de jogo',
-    gameOverHint: 'Deixe o aparelho ao alcance de todos para ver o resultado.',
-    confirm: (name: string) => `Sou ${name}`,
     reveal: 'Ver o resultado',
     recent: 'O que aconteceu',
     nothingYet: 'Ainda não aconteceu nada nesta partida.',
@@ -263,9 +231,9 @@ export const TEXT = {
     callNo: 'Melhor não',
     finalLap: (name: string) =>
       `${name} pediu tchaca-tchaca. Depois da última volta, a rodada acaba.`,
-    // Cronômetro do turno (só existe online; no mesmo aparelho não há relógio).
+    // Cronômetro do turno.
     timeLeft: (seconds: number) => `Tempo: ${seconds} s`,
-    // Online, entre a jogada e a resposta do servidor.
+    // Entre a jogada e a resposta do servidor.
     sent: 'Jogada enviada…',
     // O cronômetro zerou: o pulo vem pelo sync, mas o esgotamento se anuncia.
     timeExpired: 'Tempo esgotado',
@@ -278,10 +246,6 @@ export const TEXT = {
     closeRoomTitle: 'Encerrar sala para todos',
     closeRoomText: 'A sala acaba para todo mundo, esteja a partida esperando ou em jogo. Não tem volta.',
     closeRoomConfirm: 'Encerrar para todos',
-    endGameTitle: 'Encerrar partida',
-    endGameText:
-      'A partida no mesmo aparelho não fica guardada: ao encerrar, tudo volta para o começo.',
-    endGameConfirm: 'Encerrar partida',
   },
   scoreboard: {
     // O chip vermelho de quem pediu tchaca-tchaca.
@@ -310,10 +274,8 @@ export const TEXT = {
     pickTwo: 'Toque nas 2 cartas que você quer ver.',
     pickOne: 'Escolha mais uma carta para ver.',
     done: 'Estas são as suas cartas.',
-    // Os dois modos têm o mesmo botão: no online conclui a própria olhada, no
-    // mesmo aparelho encerra a vez com o aparelho e libera o próximo.
     finish: 'Concluir olhada',
-    // Online, depois de concluir: a rodada só começa quando todos concluírem.
+    // Depois de concluir: a rodada só começa quando todos concluírem.
     waiting: 'Aguardando quem ainda está olhando…',
   },
   log: {
@@ -348,8 +310,10 @@ export const TEXT = {
   settings: {
     title: 'Configurações',
     open: 'Abrir configurações',
+    playerName: 'Seu nome',
+    playerNameHint: 'Aparece para os outros jogadores nas salas online.',
     turnSound: 'Notificação',
-    turnSoundHint: 'Toca um aviso quando chegar a sua vez de jogar no modo online.',
+    turnSoundHint: 'Toca um aviso quando chegar a sua vez de jogar.',
   },
   error: {
     title: 'Algo deu errado',
@@ -358,25 +322,22 @@ export const TEXT = {
   },
   online: {
     lobby: {
-      title: 'Jogar online',
-      intro: 'Crie uma sala e chame os amigos: cada um joga do próprio aparelho.',
+      tagline: 'O baralho na mesa, todo mundo junto.',
       name: 'Seu nome',
       nameRequired: 'Digite o seu nome.',
-      // O que fazer primeiro: as configurações de sala só aparecem para quem cria.
-      mode: 'Criar ou entrar',
-      modeCreate: 'Criar',
-      modeJoin: 'Entrar',
+      // Os dois caminhos da entrada; o escolhido abre o formulário embaixo.
       create: 'Criar sala',
+      join: 'Entrar em sala',
+      joinConfirm: 'Entrar',
+      back: 'Voltar',
       turnTime: 'Tempo por turno',
       turnTimeHint:
         'Vale para cada turno e para a olhada inicial. Quem demora mais que isso perde a vez, sem virar carta.',
       turnUnlimited: 'Sem limite',
-      customTurnTime: 'Outro valor',
+      customTurnTime: 'Outro valor (segundos)',
       hasCode: 'Recebeu um código?',
       code: 'Código da sala',
       codeRequired: 'Digite o código da sala.',
-      join: 'Entrar na sala',
-      back: 'Voltar ao menu',
     },
     room: {
       code: 'Código da sala',
@@ -442,7 +403,7 @@ export const RULES: readonly { title: string; text: string; items?: readonly str
   },
   {
     title: 'Começo da rodada',
-    text: 'Uma carta do monte é virada para começar o descarte. Depois, cada jogador recebe 4 cartas viradas para baixo e olha 2 delas. A olhada não é um turno e todos olham ao mesmo tempo (no mesmo aparelho, um de cada vez, passando o aparelho): a rodada começa quando todos terminam, com o jogador sorteado. Ele já pode pegar a carta do descarte. Só o dono vê as cartas que já olhou.',
+    text: 'Uma carta do monte é virada para começar o descarte. Depois, cada jogador recebe 4 cartas viradas para baixo e olha 2 delas. A olhada não é um turno e todos olham ao mesmo tempo: a rodada começa quando todos terminam, com o jogador sorteado. Ele já pode pegar a carta do descarte. Só o dono vê as cartas que já olhou.',
   },
   {
     title: 'O turno',

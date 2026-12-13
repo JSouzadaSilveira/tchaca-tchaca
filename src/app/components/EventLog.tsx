@@ -1,5 +1,5 @@
-// Histórico das jogadas. Como no mesmo aparelho ninguém vê a vez dos outros,
-// é por aqui que a mesa acompanha o que aconteceu. Só usa informação pública.
+// Histórico das jogadas: é por aqui que a mesa acompanha o que aconteceu fora
+// da própria vez. Só usa informação pública.
 import type { PublicEvent } from '../../engine'
 import { TEXT, describeEvents } from '../../i18n/pt-BR'
 import { useGame } from '../game-context'

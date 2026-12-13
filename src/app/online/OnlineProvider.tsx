@@ -5,11 +5,10 @@
 // fila de saída vivem em ref — o React só enxerga o resultado: conn, room,
 // game e error.
 //
-// Quando chega partida (`game`), o GameContext do modo "mesmo aparelho" é
-// montado em volta dos filhos com uma GameApi compatível: TableScreen,
-// Scoreboard, ActionBar e as telas de fim de rodada funcionam sem saber que o
-// jogo é online. No lugar de `takeDevice` (não existe aparelho para pegar),
-// cada cliente abre o resultado da rodada quando quer, como no hot-seat.
+// Quando chega partida (`game`), o GameContext é montado em volta dos filhos
+// com uma GameApi compatível: TableScreen, Scoreboard, ActionBar e as telas de
+// fim de rodada funcionam sem saber que o jogo é online. Cada cliente abre o
+// resultado da rodada quando quer.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Action } from '../../engine'
 import { isServerMessage } from '../../protocol/guards'
@@ -256,9 +255,6 @@ export function OnlineProvider({ children, createSocket = createBrowserSocket }:
     },
     [send],
   )
-  // Online ninguém "pega o aparelho": a visão de cada um já é a dele.
-  const takeDevice = useCallback(() => {}, [])
-
   const onlineApi = useMemo<OnlineApi>(
     () => ({ conn, room, game, error, send, leave, closeRoom, dismissError }),
     [conn, room, game, error, send, leave, closeRoom, dismissError],
@@ -272,11 +268,10 @@ export function OnlineProvider({ children, createSocket = createBrowserSocket }:
       send: sendAction,
       busy,
       turnDeadline: game.turnDeadline ?? null,
-      takeDevice,
       revealResult,
       resultOpen,
     }
-  }, [game, sendAction, busy, takeDevice, revealResult, resultOpen])
+  }, [game, sendAction, busy, revealResult, resultOpen])
 
   return (
     <OnlineContext value={onlineApi}>

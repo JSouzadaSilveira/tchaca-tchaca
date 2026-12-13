@@ -20,6 +20,8 @@ describe('montagem dupla do StrictMode', () => {
     serverClose(sockets[0])
 
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+    // Dois cliques: escolher "Criar sala" e confirmar no formulário que abre.
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
 
     // A mensagem saiu pelo socket vivo — não ficou presa na fila do outbox.

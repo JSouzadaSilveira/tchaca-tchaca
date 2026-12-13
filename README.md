@@ -1,8 +1,8 @@
 # Tchaca Tchaca
 
-Jogo de baralho para 2 a 6 pessoas, no mesmo aparelho ou online. O objetivo é terminar com a menor soma de pontos.
+Jogo de baralho online para 2 a 6 pessoas, cada uma do seu aparelho. O objetivo é terminar com a menor soma de pontos.
 
-Este projeto cobre as Fases 1 e 2 do plano (`docs/plano.md`): o motor de regras em TypeScript puro, com testes automatizados, e o protótipo no mesmo aparelho que serve para validar as regras em partidas reais. A Fase 4, o modo online com servidor autoritativo, está em implementação.
+O motor de regras (`src/engine`) é TypeScript puro, com testes automatizados, e roda no servidor autoritativo do modo online (Fase 4 do plano, `docs/plano.md`).
 
 ## Como rodar
 
@@ -28,11 +28,10 @@ Abra o endereço que aparece no terminal (por padrão, `http://localhost:5173`).
 
 ## Como jogar
 
-1. Escolha o número de jogadores (2 a 6), os nomes e a pontuação-limite.
-2. Antes da primeira ação vem a olhada inicial, que não é um turno: no motor, todos olham ao mesmo tempo. No mesmo aparelho isso vira fila — com o aparelho na mão, cada jogador vê 2 das próprias cartas, conclui e passa para o próximo pendente.
-3. Passe o aparelho de mão em mão. Cada jogador só vê as próprias cartas depois de tocar em "Sou {nome}". Quando o último conclui, a rodada começa com o jogador sorteado.
-4. No turno, escolha uma ação: virar a carta do monte, espiar uma carta ou pegar do descarte.
-5. Depois de agir, passe a vez ou peça tchaca-tchaca.
+1. Na tela inicial, preencha o seu nome (fica guardado no aparelho) e escolha: criar uma sala ou entrar com o código que o anfitrião compartilhou.
+2. Antes da primeira ação vem a olhada inicial, que não é um turno: todos veem 2 das próprias cartas ao mesmo tempo. Quando o último conclui, a rodada começa com o jogador sorteado.
+3. No turno, escolha uma ação: virar a carta do monte, espiar uma carta ou pegar do descarte.
+4. Depois de agir, passe a vez ou peça tchaca-tchaca.
 
 A tela "Como jogar", dentro do jogo, explica as regras completas.
 
@@ -40,7 +39,7 @@ A tela "Como jogar", dentro do jogo, explica as regras completas.
 
 - Dois baralhos (104 cartas). Ás vale 1, os números valem o valor da carta, Valete e Dama valem 10 e Rei vale 0.
 - Uma carta do monte é virada para começar o descarte. O primeiro jogador já pode pegá-la no primeiro turno.
-- Cada jogador recebe 4 cartas e olha 2 delas no início da rodada. A olhada não é um turno e todos olham ao mesmo tempo (no mesmo aparelho, um de cada vez, passando o aparelho). A rodada começa quando todos concluem, com o jogador sorteado.
+- Cada jogador recebe 4 cartas e olha 2 delas no início da rodada. A olhada não é um turno e todos olham ao mesmo tempo. A rodada começa quando todos concluem, com o jogador sorteado.
 - **Comprar carta:** só quem virou vê a carta. Trocando, ela entra na mão em segredo e a carta que sai vai à vista para o descarte; descartando, ela entra no descarte à vista.
 - **Espiar:** o jogador compra uma carta e a descarta direto, e olha uma carta própria que estava virada para baixo.
 - **Pegar do descarte:** a carta do topo vai para a mão no lugar de uma carta, que vai para o descarte.
@@ -63,9 +62,9 @@ O modo online assumiu decisões próprias:
 - No fim do jogo, o anfitrião pode começar outra partida com os mesmos jogadores.
 - As salas vivem na memória do processo: reiniciar o servidor encerra as partidas em andamento.
 
-## Modo online
+## O jogo online
 
-O mesmo jogo, cada pessoa no seu aparelho. O modo no mesmo aparelho continua como era; na tela inicial há um botão "Jogar online".
+Cada pessoa joga do próprio aparelho, numa sala com código.
 
 Para rodar:
 
@@ -89,7 +88,7 @@ src/
 ├─ engine/    Regras do jogo. TypeScript puro: não usa React nem recursos do navegador.
 ├─ protocol/  Mensagens que atravessam a rede, o único vocabulário entre cliente e servidor.
 ├─ server/    Servidor autoritativo: salas, sessões e WebSocket.
-├─ app/       Interface (React): o jogo no mesmo aparelho e o modo online.
+├─ app/       Interface (React): lobby, sala e mesa do jogo online.
 └─ i18n/      Todos os textos, em português.
 ```
 

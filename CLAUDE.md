@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## O projeto
 
-Tchaca Tchaca: jogo de baralho para 4–6 pessoas, no mesmo aparelho ou online. A Fase 4 (multiplayer online com servidor autoritativo) está em implementação, e o motor já é escrito para isso. Regras do jogo, comandos de execução e decisões de design estão no `README.md`; o plano de fases, em `docs/plano.md`.
+Tchaca Tchaca: jogo de baralho online para 2–6 pessoas, cada uma do seu aparelho. O servidor é autoritativo e o motor de regras é escrito para rodar nele. Regras do jogo, comandos de execução e decisões de design estão no `README.md`; o plano de fases, em `docs/plano.md`.
 
 ## Comandos
 
@@ -32,7 +32,7 @@ Cinco zonas com fronteiras duras:
 - `src/engine/` — motor de regras em TypeScript puro: sem React, sem DOM, sem imports de `app` ou `i18n`. Essa fronteira é **verificada, não convencional**: `.oxlintrc.json` proíbe os imports com `no-restricted-imports` e o `tsconfig.engine.json` compila o motor isoladamente. O motivo é a Fase 4: este mesmo código roda no servidor.
 - `src/protocol/` — tipos que atravessam a rede (`ClientMessage`, `ServerMessage`, `RoomView`, `GameSync`, `ErrorCode` + guards de tipo): sem React, sem DOM, sem imports de `app`, `i18n` ou `server`. O cliente fala com o servidor exclusivamente por aqui.
 - `src/server/` — servidor autoritativo (`rooms.ts` com as salas, `session.ts` cola ws↔store, `main.ts` processo): importa só `engine` e `protocol`; o `app` nunca importa `server`. Fronteiras também verificadas no `.oxlintrc.json`.
-- `src/app/` — interface (React 19, Vite, Tailwind 4): o protótipo no mesmo aparelho e o cliente online.
+- `src/app/` — interface (React 19, Vite, Tailwind 4): o cliente online (lobby, sala e mesa).
 - `src/i18n/` — todo texto visível ao usuário, em `pt-BR.ts`. Nenhum texto de interface fora daqui.
 
 ### Fluxo central do motor
@@ -56,14 +56,15 @@ Cinco zonas com fronteiras duras:
 - `turn-end` oferece `end-turn` ou `tchaca`. Um tchaca-tchaca em andamento (`state.tchaca`) faz a rodada acabar quando a volta completa chega a quem pediu (`passTurn` → `endRound`); os outros jogadores têm um turno cada e não podem pedir outro.
 - Monte vazio: `drawCard` embaralha o descarte (menos o topo) e o torna o novo monte.
 
-### Privacidade no mesmo aparelho (`src/app`)
+### Cliente online (`src/app`)
 
-- `GameProvider` guarda `holderId` (quem está com o aparelho). A visão do jogador só é calculada quando `holderId === actorId`; sem isso, `HotSeatShell` mostra `PassDeviceScreen`, que não tem nenhuma carta. `revealedRound` controla quando o resultado da rodada pode ser aberto.
-- `TableScreen` usa a fase como `key` para remontar e limpar escolhas pendentes do turno.
+- A tela inicial é o lobby (`LobbyScreen`): nome do jogador (guardado nas preferências, `tchaca-settings:v1`, e também editável nas configurações) e os dois caminhos — criar sala ou entrar com o código.
+- `OnlineProvider` dono da conexão (reconexão com backoff e rejoin automático pela sessão em `tchaca-online:v1`) e monta o `GameContext` quando a partida chega: `TableScreen`, `Scoreboard` e as telas de fim de rodada funcionam sobre essa ponte sem saber que o jogo é online.
+- Cada cliente abre o próprio resultado da rodada (`revealResult`); `TableScreen` usa fase + jogador da vez como `key` para remontar e limpar escolhas pendentes do turno.
 
 ### Aleatoriedade
 
-A fonte de aleatoriedade (`Rng = () => number`) é parâmetro: `Math.random` no jogo real, `createSeededRng` (mulberry32, em `engine/rng.ts`) nos testes. `applyAction` recebe o `rng` porque pode comprar e embaralhar.
+A fonte de aleatoriedade (`Rng = () => number`) é parâmetro: o servidor usa `Math.random`, e os testes usam `createSeededRng` (mulberry32, em `engine/rng.ts`). `applyAction` recebe o `rng` porque pode comprar e embaralhar.
 
 ## Testes
 

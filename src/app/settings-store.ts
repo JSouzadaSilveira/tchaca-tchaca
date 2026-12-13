@@ -1,11 +1,13 @@
-// Preferências do jogador guardadas no aparelho. Espelha o padrão de
-// setup-store.ts: chave versionada, validação de forma e silêncio se o storage
-// falhar.
+// Preferências do jogador guardadas no aparelho: chave versionada, validação
+// de forma e silêncio se o storage falhar.
 export interface UserSettings {
+  /** Nome do jogador no online; também mora na sessão da sala, mas nasce aqui. */
+  name: string
   turnSound: boolean
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
+  name: '',
   turnSound: true,
 }
 
@@ -19,6 +21,7 @@ export function loadSettings(): UserSettings {
     if (typeof data !== 'object' || data === null) return { ...DEFAULT_SETTINGS }
     const record = data as Record<string, unknown>
     return {
+      name: typeof record.name === 'string' ? record.name : DEFAULT_SETTINGS.name,
       turnSound:
         typeof record.turnSound === 'boolean' ? record.turnSound : DEFAULT_SETTINGS.turnSound,
     }

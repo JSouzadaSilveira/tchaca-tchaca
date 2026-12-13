@@ -1,9 +1,20 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { TEXT } from '../../i18n/pt-BR'
 import { player, renderOnline, roomOf, serverOpen, serverPush } from './online-fixtures'
+
+/** O lobby novo tem dois degraus: escolher o caminho e preencher o formulário. */
+async function openCreate(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+  await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+}
+
+async function openJoin(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: TEXT.online.lobby.join }))
+}
 
 describe('lobby online', () => {
   it('cria a sala e mostra o código com a lista de lugares', async () => {
@@ -11,7 +22,7 @@ describe('lobby online', () => {
     serverOpen(sockets[0])
 
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
-    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+    await openCreate(user)
 
     // O padrão de tempo por turno e o de pontuação-limite vão juntos no create.
     expect(sockets[0].sentPayloads()).toEqual([
@@ -42,7 +53,7 @@ describe('lobby online', () => {
     const { user, sockets } = renderOnline()
     serverOpen(sockets[0])
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
-    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+    await openCreate(user)
     serverPush(sockets[0], {
       type: 'joined',
       playerId: 'p1',
@@ -77,6 +88,7 @@ describe('lobby online', () => {
     const { user, sockets } = renderOnline()
     serverOpen(sockets[0])
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
     // Preset de 15 segundos.
     await user.click(screen.getByRole('button', { name: '15' }))
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
@@ -97,6 +109,7 @@ describe('lobby online', () => {
     const { user, sockets } = renderOnline()
     serverOpen(sockets[0])
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
     // Preset de 25 pontos.
     await user.click(screen.getByRole('button', { name: '25' }))
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
@@ -104,72 +117,71 @@ describe('lobby online', () => {
       { type: 'create', name: 'Ana', scoreLimit: 25, turnSeconds: 30 },
     ])
 
-    // Outro preset; o "outro valor" digitado já é coberto pelos testes do setup.
-    await user.click(screen.getByRole('button', { name: '100' }))
+    // Outro valor digitado no campo próprio.
+    await user.type(screen.getByLabelText(TEXT.setup.customLimit), '80')
     await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
     expect(sockets[0].sentPayloads()).toEqual([
       { type: 'create', name: 'Ana', scoreLimit: 25, turnSeconds: 30 },
-      { type: 'create', name: 'Ana', scoreLimit: 100, turnSeconds: 30 },
+      { type: 'create', name: 'Ana', scoreLimit: 80, turnSeconds: 30 },
     ])
   })
 
-  it('entra num código digitado e pede nome e código antes de mandar qualquer coisa', async () => {
+  it('sem nome nenhum caminho sai do lugar; com nome, entrar pede o código', async () => {
     const { user, sockets } = renderOnline()
     serverOpen(sockets[0])
 
-    // Nome em branco: mensagem local e nenhuma mensagem na rede.
+    // Nome em branco: os dois caminhos ficam desabilitados e o aviso aparece.
     const alerts = screen.getAllByRole('alert')
-    expect(
-      alerts.some((alert) => alert.textContent === TEXT.online.lobby.nameRequired),
-    ).toBe(true)
-    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+    expect(alerts.some((alert) => alert.textContent === TEXT.online.lobby.nameRequired)).toBe(true)
+    expect(screen.getByRole('button', { name: TEXT.online.lobby.create })).toBeDisabled()
+    expect(screen.getByRole('button', { name: TEXT.online.lobby.join })).toBeDisabled()
     expect(sockets[0].sentPayloads()).toEqual([])
 
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
-    // Quem entra troca o modo: as configurações de sala nem aparecem.
-    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.modeJoin }))
+    await openJoin(user)
     await user.type(screen.getByLabelText(TEXT.online.lobby.code), 'zz9')
-    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.join }))
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.joinConfirm }))
 
     // O código vai normalizado em maiúsculas.
     expect(sockets[0].sentPayloads()).toEqual([{ type: 'join', code: 'ZZ9', name: 'Ana' }])
   })
 
-  it('só quem cria vê as configurações de sala; quem entra vê só o código', async () => {
+  it('só o caminho escolhido abre formulário; voltar devolve os dois botões', async () => {
     const { user, sockets } = renderOnline()
     serverOpen(sockets[0])
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
 
-    // No modo criar (padrão): regra da casa à vista, código de fora.
+    // Sem escolha: só os dois botões, nenhum formulário.
+    expect(screen.queryByRole('button', { name: '15' })).toBeNull()
+    expect(screen.queryByLabelText(TEXT.online.lobby.code)).toBeNull()
+
+    // Criar: regra da casa à vista, código de fora.
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
     expect(screen.getByRole('button', { name: '15' })).toBeInTheDocument()
     expect(screen.queryByLabelText(TEXT.online.lobby.code)).toBeNull()
 
-    // Trocou para entrar: só o código; nenhuma configuração de sala.
-    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.modeJoin }))
+    // Voltar e escolher entrar: só o código; nenhuma configuração de sala.
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.back }))
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.join }))
     expect(screen.getByLabelText(TEXT.online.lobby.code)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '15' })).toBeNull()
     expect(screen.queryByRole('button', { name: '25' })).toBeNull()
     expect(screen.queryByLabelText(TEXT.setup.customLimit)).toBeNull()
-
-    // E voltou: as configurações retornam com o que foi escolhido antes.
-    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.modeCreate }))
-    expect(screen.queryByLabelText(TEXT.online.lobby.code)).toBeNull()
-    expect(screen.getByRole('button', { name: '15' })).toBeInTheDocument()
   })
 
   it('recusa de sala desconhecida vira mensagem amigável e limpa a sessão', async () => {
     const { user, sockets } = renderOnline()
     serverOpen(sockets[0])
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
-    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.modeJoin }))
+    await openJoin(user)
     await user.type(screen.getByLabelText(TEXT.online.lobby.code), 'ABCD')
-    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.join }))
+    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.joinConfirm }))
 
     serverPush(sockets[0], { type: 'error', code: 'room-not-found' })
 
     expect(screen.getByText(TEXT.online.errors['room-not-found'])).toBeInTheDocument()
     // Ainda no lobby: pode tentar outro código na hora.
-    expect(screen.getByRole('button', { name: TEXT.online.lobby.join })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: TEXT.online.lobby.joinConfirm })).toBeInTheDocument()
     expect(localStorage.getItem('tchaca-online:v1')).toBeNull()
 
     // O aviso sai da tela quando dispensado.
@@ -177,10 +189,11 @@ describe('lobby online', () => {
     expect(screen.queryByText(TEXT.online.errors['room-not-found'])).toBeNull()
   })
 
-  it('sair e encerrar a sala pedem confirmação; só o confirmar manda mensagem', async () => {    const { user, sockets } = renderOnline()
+  it('sair e encerrar a sala pedem confirmação; só o confirmar manda mensagem', async () => {
+    const { user, sockets } = renderOnline()
     serverOpen(sockets[0])
     await user.type(screen.getByLabelText(TEXT.online.lobby.name), 'Ana')
-    await user.click(screen.getByRole('button', { name: TEXT.online.lobby.create }))
+    await openCreate(user)
     serverPush(sockets[0], {
       type: 'joined',
       playerId: 'p1',

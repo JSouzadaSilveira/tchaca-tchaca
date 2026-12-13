@@ -1,6 +1,7 @@
 // Botão flutuante no canto inferior direito e janela de preferências do jogador.
 import { useState } from 'react'
 import { TEXT } from '../../i18n/pt-BR'
+import { inputClass } from './form'
 import { useSettings } from '../settings-context'
 import { Modal } from './RulesModal'
 import { GearIcon } from './cartoon'
@@ -11,6 +12,20 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title={TEXT.settings.title} onClose={onClose}>
       <div className="flex flex-col gap-3">
+        <div className="sticker flex flex-col gap-1 rounded-xl bg-white px-4 py-3 text-card-ink">
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">{TEXT.settings.playerName}</span>
+            <input
+              type="text"
+              value={settings.name}
+              maxLength={20}
+              autoComplete="off"
+              onChange={(event) => updateSettings({ name: event.target.value })}
+              className={inputClass}
+            />
+          </label>
+          <span className="text-sm text-card-ink/70">{TEXT.settings.playerNameHint}</span>
+        </div>
         <div className="sticker flex items-center justify-between gap-4 rounded-xl bg-white px-4 py-3 text-card-ink">
           <div className="flex flex-col gap-0.5">
             <span className="font-semibold">{TEXT.settings.turnSound}</span>

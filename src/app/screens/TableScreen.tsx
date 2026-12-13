@@ -1,10 +1,9 @@
-// A mesa como a vê o jogador que está com o aparelho. Só existe em turno: a
-// olhada inicial tem tela própria.
+// A mesa como a vê o jogador da vez. Só existe em turno: a olhada inicial tem
+// tela própria.
 import { useState } from 'react'
 import type { Action } from '../../engine'
 import { TEXT } from '../../i18n/pt-BR'
 import { ActionBar, type PendingChoice } from '../components/ActionBar'
-import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EventLog } from '../components/EventLog'
 import { GameHeader } from '../components/GameHeader'
 import { Hand, type SelectionMode } from '../components/Hand'
@@ -13,19 +12,13 @@ import { Piles } from '../components/Piles'
 import { RulesModal } from '../components/RulesModal'
 import { useGame } from '../game-context'
 
-// Quem monta esta tela (HotSeatShell) usa a fase como chave, então o componente
-// é remontado a cada mudança de fase e as escolhas abaixo começam do zero.
-interface TableScreenProps {
-  /** Presente só no modo local: encerrar a partida volta ao setup (confirmado). */
-  onExitGame?: () => void
-}
-
-export function TableScreen({ onExitGame }: TableScreenProps) {
+// Quem monta esta tela usa a fase (e o jogador da vez) como chave, então o
+// componente é remontado a cada mudança e as escolhas abaixo começam do zero.
+export function TableScreen() {
   const { view, table, send, busy, turnDeadline } = useGame()
   const [pending, setPending] = useState<PendingChoice>('none')
   const [confirmingCall, setConfirmingCall] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
-  const [exitOpen, setExitOpen] = useState(false)
 
   if (!view) return null
 
@@ -54,11 +47,7 @@ export function TableScreen({ onExitGame }: TableScreenProps) {
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-6xl px-3 py-3 sm:px-4 sm:py-4 xl:max-w-7xl">
-      <GameHeader
-        round={view.round}
-        onOpenRules={() => setRulesOpen(true)}
-        onExitGame={onExitGame ? () => setExitOpen(true) : undefined}
-      />
+      <GameHeader round={view.round} onOpenRules={() => setRulesOpen(true)} />
 
       {/*
         Celular: uma coluna só, na ordem adversários, centro, ações, mão, histórico.
@@ -111,15 +100,6 @@ export function TableScreen({ onExitGame }: TableScreenProps) {
       </div>
 
       {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
-      {exitOpen && onExitGame && (
-        <ConfirmDialog
-          title={TEXT.confirm.endGameTitle}
-          description={TEXT.confirm.endGameText}
-          confirmLabel={TEXT.confirm.endGameConfirm}
-          onConfirm={onExitGame}
-          onCancel={() => setExitOpen(false)}
-        />
-      )}
     </div>
   )
 }

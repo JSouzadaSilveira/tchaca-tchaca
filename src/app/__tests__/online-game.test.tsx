@@ -10,7 +10,7 @@ import {
   newGame,
 } from '../../engine/__tests__/helpers'
 import { TEXT } from '../../i18n/pt-BR'
-import { beforeRoundEnd, facesOnScreen, handFaceIds, knownTable } from './fixtures'
+import { beforeRoundEnd, facesOnScreen, handFaceIds, knownTable } from './online-fixtures'
 import {
   deadlineFor,
   gameSyncFor,

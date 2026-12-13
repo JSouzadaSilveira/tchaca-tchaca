@@ -7,8 +7,17 @@ import { act, cleanup, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach } from 'vitest'
 import { StrictMode } from 'react'
-import type { GameState } from '../../engine'
+import type { Card, GameState, Rank, Suit } from '../../engine'
 import { publicView, viewFor } from '../../engine'
+import {
+  actQuietly,
+  callTchaca,
+  card,
+  gameAtFirstTurn,
+  openedRound,
+  setHands,
+  skipTurn,
+} from '../../engine/__tests__/helpers'
 import type {
   ClientMessage,
   GameSync,
@@ -25,6 +34,51 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
 })
+
+const RANK_CYCLE: Rank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
+const SUIT_CYCLE: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs']
+
+/** Pontos de cada jogador na rodada usada para chegar ao fim de um turno. */
+const LOW_HANDS = [1, 3, 5, 7]
+
+/**
+ * Mesa em que cada jogador tem 4 cartas de cara diferente das outras e já viu
+ * as posições 0 e 1. O limite é alto para a partida nunca acabar no teste.
+ * A carta virada no início não se repete nas mãos, para os testes poderem
+ * procurar cartas pelo nome.
+ */
+export function knownTable(): GameState {
+  const base = gameAtFirstTurn(4, 1000)
+  let next = 0
+  const draw = (): Card => {
+    const index = next++
+    return card(RANK_CYCLE[index % 13], SUIT_CYCLE[index % 4], Math.floor(index / 13) % 2)
+  }
+  const table = setHands(base, base.players.map(() => ({ cards: [draw(), draw(), draw(), draw()] })))
+  return { ...table, discardPile: [card('K', 'hearts', 1)] }
+}
+
+/**
+ * Rodada em que p1 pediu tchaca-tchaca, o segundo e o terceiro jogaram e o
+ * quarto já agiu. Falta só o quarto passar a vez para a rodada acabar.
+ */
+export function beforeRoundEnd(): GameState {
+  return actQuietly(skipTurn(skipTurn(callTchaca(openedRound(LOW_HANDS)))))
+}
+
+/** Todas as cartas desenhadas na tela. */
+export function facesOnScreen(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-card-id]'))
+}
+
+/** Ids das cartas desenhadas na mão de quem está na vez (sem as cartas públicas da mesa). */
+export function handFaceIds(): (string | undefined)[] {
+  const hand = document.querySelector('[role="group"][aria-label="Sua mão"]')
+  if (!hand) return []
+  return Array.from(hand.querySelectorAll<HTMLElement>('[data-card-id]')).map(
+    (face) => face.dataset.cardId,
+  )
+}
 
 export class FakeSocket {
   private sent: string[] = []
@@ -109,7 +163,7 @@ export function renderOnline({ strict = false }: RenderOnlineOptions = {}): Rend
           return socket
         }}
       >
-        <OnlineShell onExit={() => {}} />
+        <OnlineShell />
       </OnlineProvider>
     </SettingsProvider>
   )

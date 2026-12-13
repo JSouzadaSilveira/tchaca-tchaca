@@ -1,7 +1,6 @@
-// Espelho online do HotSeatShell: decide a tela pela fase, mas sem passar o
-// aparelho. Cada cliente tem a própria visão o tempo inteiro, então nunca
-// existe uma tela sem cartas por causa de vez — quem não está na vez vê o
-// placar e o histórico enquanto espera.
+// Casca do modo online: decide a tela pela fase da partida. Cada cliente tem a
+// própria visão o tempo inteiro, então nunca existe uma tela sem cartas por
+// causa de vez — quem não está na vez vê o placar e o histórico enquanto espera.
 import { useEffect, useRef, type ReactNode } from 'react'
 import { TEXT } from '../../i18n/pt-BR'
 import { EventList } from '../components/EventLog'

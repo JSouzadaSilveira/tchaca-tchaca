@@ -1,31 +1,27 @@
-// Lobby do modo online: criar sala ou entrar num código, cada um no aparelho.
-// O nome sugerido vem da sessão anterior, guardada no aparelho.
+// Tela de entrada do jogo: o nome do jogador e os dois caminhos da mesa online.
+// O nome mora nas preferências do aparelho — a próxima visita já o encontra
+// preenchido, e ele também pode ser trocado nas configurações.
 import { useState } from 'react'
 import { GAME_NAME, TEXT } from '../../i18n/pt-BR'
 import { Segmented, inputClass } from '../components/form'
+import { useSettings } from '../settings-context'
 import { useOnline } from './online-context'
-import { loadSession } from './session'
 
 /** Presets de tempo por turno, em segundos; 0 é a opção "sem limite". */
 const TURN_OPTIONS = [15, 30, 60, 0]
 const DEFAULT_TURN_SECONDS = 30
 
-/** Presets de pontuação-limite; os mesmos do setup local. */
+/** Presets de pontuação-limite. */
 const LIMIT_OPTIONS = [25, 50, 100]
 const DEFAULT_SCORE_LIMIT = 50
-
-interface LobbyScreenProps {
-  /** Volta ao modo local. */
-  onExit: () => void
-}
 
 /** O que o usuário veio fazer: as configurações de sala só existem ao criar. */
 type LobbyMode = 'create' | 'join'
 
-export function LobbyScreen({ onExit }: LobbyScreenProps) {
+export function LobbyScreen() {
   const { conn, send, dismissError } = useOnline()
-  const [name, setName] = useState(() => loadSession()?.name ?? '')
-  const [mode, setMode] = useState<LobbyMode>('create')
+  const { settings, updateSettings } = useSettings()
+  const [mode, setMode] = useState<LobbyMode | null>(null)
   const [code, setCode] = useState('')
   const [turnChoice, setTurnChoice] = useState(DEFAULT_TURN_SECONDS)
   // O "outro valor" só vale enquanto o campo estiver preenchido.
@@ -33,6 +29,7 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
   const [limitChoice, setLimitChoice] = useState(DEFAULT_SCORE_LIMIT)
   const [customLimit, setCustomLimit] = useState('')
 
+  const name = settings.name
   const nameBlank = name.trim() === ''
   const codeBlank = code.trim() === ''
   // Sem conexão nada chega ao servidor: os botões ficam de fora enquanto isso.
@@ -65,11 +62,11 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-5 px-4 py-8">
       <header className="text-center">
         <h1 className="font-display text-4xl font-extrabold tracking-tight">{GAME_NAME}</h1>
-        <p className="mt-2 text-cream-muted">{TEXT.online.lobby.intro}</p>
+        <p className="mt-2 text-cream-muted">{TEXT.online.lobby.tagline}</p>
       </header>
 
       <section className="panel-cream flex flex-col gap-3">
-        {/* Identidade primeiro: vale para criar e para entrar. */}
+        {/* Identidade primeiro: vale para criar e para entrar, e já fica salva. */}
         <label className="flex flex-col gap-1">
           <span className="text-sm text-card-ink/70">{TEXT.online.lobby.name}</span>
           <input
@@ -77,7 +74,7 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
             value={name}
             maxLength={20}
             autoComplete="off"
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => updateSettings({ name: event.target.value })}
             className={inputClass}
           />
         </label>
@@ -87,19 +84,28 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
           </p>
         )}
 
-        {/* O caminho escolhe o que a tela mostra: só quem cria vê a regra da
-            casa; quem entra só precisa do código. */}
-        <Segmented
-          label={TEXT.online.lobby.mode}
-          value={mode}
-          options={[
-            { value: 'create', label: TEXT.online.lobby.modeCreate },
-            { value: 'join', label: TEXT.online.lobby.modeJoin },
-          ]}
-          onChange={setMode}
-        />
-
-        {mode === 'create' ? (
+        {/* O caminho escolhe o que a tela mostra: quem cria vê a regra da casa;
+            quem entra só precisa do código. Sem escolha, só os dois botões. */}
+        {mode === null ? (
+          <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
+            <button
+              type="button"
+              className="btn btn-wine text-lg"
+              disabled={nameBlank || offline}
+              onClick={() => setMode('create')}
+            >
+              {TEXT.online.lobby.create}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary text-lg"
+              disabled={nameBlank || offline}
+              onClick={() => setMode('join')}
+            >
+              {TEXT.online.lobby.join}
+            </button>
+          </div>
+        ) : mode === 'create' ? (
           <>
             <h2 className="font-bold">{TEXT.online.lobby.turnTime}</h2>
             <Segmented
@@ -172,6 +178,13 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
             >
               {TEXT.online.lobby.create}
             </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setMode(null)}
+            >
+              {TEXT.online.lobby.back}
+            </button>
           </>
         ) : (
           <>
@@ -184,7 +197,7 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
                 maxLength={8}
                 autoComplete="off"
                 aria-label={TEXT.online.lobby.code}
-                // Quem trocou para "Entrar" veio digitar o código: o campo
+                // Quem escolheu "Entrar em sala" veio digitar o código: o campo
                 // nasce com o foco.
                 autoFocus
                 onChange={(event) => setCode(event.target.value.toUpperCase())}
@@ -202,7 +215,14 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
               disabled={nameBlank || codeBlank || offline}
               onClick={join}
             >
-              {TEXT.online.lobby.join}
+              {TEXT.online.lobby.joinConfirm}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setMode(null)}
+            >
+              {TEXT.online.lobby.back}
             </button>
           </>
         )}
@@ -213,10 +233,6 @@ export function LobbyScreen({ onExit }: LobbyScreenProps) {
           {conn === 'offline' ? TEXT.online.status.reconnecting : TEXT.online.status.connecting}
         </p>
       )}
-
-      <button type="button" className="btn btn-ghost" onClick={onExit}>
-        {TEXT.online.lobby.back}
-      </button>
     </div>
   )
 }

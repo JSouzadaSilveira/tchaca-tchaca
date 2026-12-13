@@ -1,7 +1,5 @@
 // Painel de comando do jogador da vez: muda conforme a fase do turno. Quem
-// espera (só existe online, onde todos veem a mesa) vê de quem é a vez e o
-// cronômetro, sem botão nenhum — no mesmo aparelho este painel nem chega a
-// montar fora da vez, porque a visão é nula para quem não está com o aparelho.
+// espera vê de quem é a vez e o cronômetro, sem botão nenhum.
 import type { ReactNode } from 'react'
 import type { Action, PlayerView } from '../../engine'
 import { TEXT } from '../../i18n/pt-BR'

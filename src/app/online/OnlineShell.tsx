@@ -8,18 +8,13 @@ import { OnlineGameShell } from './OnlineGameShell'
 import { RoomScreen } from './RoomScreen'
 import { useOnline } from './online-context'
 
-interface OnlineShellProps {
-  /** Volta ao modo local (tela de configuração). */
-  onExit: () => void
-}
-
-export function OnlineShell({ onExit }: OnlineShellProps) {
+export function OnlineShell() {
   const { room, game, error, dismissError } = useOnline()
 
   let screen: ReactNode
   if (game) screen = <OnlineGameShell />
   else if (room) screen = <RoomScreen />
-  else screen = <LobbyScreen onExit={onExit} />
+  else screen = <LobbyScreen />
 
   return (
     <>
