@@ -59,7 +59,7 @@ export function LobbyScreen() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-5 px-4 py-8">
+    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center gap-5 px-4 py-8">
       <header className="text-center">
         <h1 className="font-display text-4xl font-extrabold tracking-tight">{GAME_NAME}</h1>
         <p className="mt-2 text-cream-muted">{TEXT.online.lobby.tagline}</p>
