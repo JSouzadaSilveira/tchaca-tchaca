@@ -1,5 +1,6 @@
 // Painel de comando do jogador da vez: muda conforme a fase do turno. Quem
-// espera vê de quem é a vez e o cronômetro, sem botão nenhum.
+// espera vê de quem é a vez e o cronômetro, sem botão nenhum; na olhada
+// inicial concluída, vê quem ainda está olhando.
 import type { ReactNode } from 'react'
 import type { Action, PlayerView } from '../../engine'
 import { TEXT } from '../../i18n/pt-BR'
@@ -67,6 +68,22 @@ export function ActionBar({
         </>
       ) : (
         <>
+          {/* Olhada inicial concluída: a rodada começa só quando o último
+              terminar, e quem já acabou espera na própria mesa. */}
+          {phase === 'setup' && (
+            <>
+              <h2 className="text-lg font-bold">{TEXT.look.waiting}</h2>
+              {view.look && view.look.pendingIds.length > 0 && (
+                <p className="text-sm text-card-ink/70">
+                  {TEXT.online.status.looking(
+                    view.look.pendingIds.length,
+                    view.look.pendingIds.map((id) => playerName(view.players, id)).join(', '),
+                  )}
+                </p>
+              )}
+            </>
+          )}
+
           {phase === 'turn' && !choosing && (
             <>
               <h2 className="text-lg font-bold">{TEXT.table.yourTurn}</h2>

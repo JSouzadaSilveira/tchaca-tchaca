@@ -1,5 +1,5 @@
-// A mesa como a vê o jogador da vez. Só existe em turno: a olhada inicial tem
-// tela própria.
+// A mesa como a vê o jogador da vez — e, na olhada inicial, como a vê quem já
+// concluiu a própria olhada e espera os outros na mesa.
 import { useState } from 'react'
 import type { Action } from '../../engine'
 import { TEXT } from '../../i18n/pt-BR'

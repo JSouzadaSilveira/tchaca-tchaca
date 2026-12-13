@@ -288,7 +288,8 @@ describe('mesa online', () => {
     serverPush(sockets[0], { type: 'sync', room, game: gameSyncFor(peekedOnce, viewer.id) })
     expect(handFaceIds()).toEqual([viewer.hand[2].card.id])
 
-    // Confirmada a segunda, a olhada acabou — sem confirmação: direto à espera.
+    // Confirmada a segunda, a olhada acabou — sem confirmação: direto para a
+    // mesa, com a mão aberta e o painel dizendo quem ainda está olhando.
     const peeked = applyAction(peekedOnce, {
       type: 'setup-peek',
       playerId: viewer.id,
@@ -298,7 +299,12 @@ describe('mesa online', () => {
     expect(screen.getByText(TEXT.look.waiting)).toBeInTheDocument()
     const pending = state.players.slice(1).map((p) => p.name)
     expect(screen.getByText(TEXT.online.status.looking(pending.length, pending.join(', ')))).toBeInTheDocument()
-    expect(facesOnScreen()).toHaveLength(0)
+    expect(handFaceIds()).toEqual([
+      viewer.hand[0].card.id,
+      viewer.hand[2].card.id,
+    ])
+    // As duas espiadas + a carta virada do descarte inicial.
+    expect(facesOnScreen()).toHaveLength(3)
   })
 
   it('fora da vez, o painel mostra de quem é a vez com o cronômetro e nenhum botão', () => {

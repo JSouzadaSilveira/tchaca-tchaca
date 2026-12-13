@@ -56,9 +56,10 @@ export function OnlineGameShell() {
     .map((player) => player.name)
 
   let content: ReactNode
-  if (table.phase === 'setup') {
+  if (table.phase === 'setup' && !view.me.setupDone) {
     // Todos olham ao mesmo tempo: quem ainda não concluiu vê a própria mão.
-    content = view.me.setupDone ? <LookWaitingScreen /> : <LookScreenOnline />
+    // Quem concluiu segue direto para a mesa e espera pelos outros nela.
+    content = <LookScreenOnline />
   } else if (table.phase === 'round-over') {
     content = resultOpen ? <RoundSummaryScreen /> : <RoundOverScreen onReveal={revealResult} />
   } else if (table.phase === 'game-over') {
@@ -137,41 +138,6 @@ function AbandonButton({ onConfirm }: { onConfirm: () => void }) {
         />
       )}
     </>
-  )
-}
-
-/** Eu já concluí; falta gente olhando. Placar e histórico não ficam vazios. */
-function LookWaitingScreen() {
-  const { table } = useGame()
-  const pendingNames = (table.look?.pendingIds ?? []).map((pendingId) =>
-    playerName(table.players, pendingId),
-  )
-
-  return (
-    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-5 px-4 py-8 text-center">
-      <h1 className="font-display text-3xl font-extrabold sm:text-4xl">{TEXT.look.title}</h1>
-      <p className="text-lg text-cream-muted">{TEXT.look.waiting}</p>
-      {pendingNames.length > 0 && (
-        <p className="text-lg text-cream-muted">
-          {TEXT.online.status.looking(pendingNames.length, pendingNames.join(', '))}
-        </p>
-      )}
-      {table.look && (
-        <p className="text-lg text-cream-muted">
-          {TEXT.pass.lookProgress(
-            table.players.length - table.look.pendingIds.length,
-            table.players.length,
-          )}
-        </p>
-      )}
-      <section className="panel w-full text-left" aria-label={TEXT.pass.recent}>
-        <h2 className="mb-2 text-sm font-semibold tracking-wide text-card-ink/70 uppercase">
-          {TEXT.pass.recent}
-        </h2>
-        <EventList events={table.log} players={table.players} limit={5} />
-      </section>
-      <ScoreboardDrawer />
-    </div>
   )
 }
 
