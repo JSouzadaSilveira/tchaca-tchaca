@@ -429,8 +429,22 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
     seat.conn = null
     if (room.game) {
       // Em jogo o lugar permanece: a mão dele existe no estado e o token
-      // permite reconectar. Sai só a linha.
+      // permite reconectar. Sai só a linha — e a vez (ou a olhada) que era
+      // dele não espera por quem já foi: o pulo sai na hora, como faria o
+      // relógio no prazo.
       seat.connected = false
+      room.game = forfeitPendingTurn(room.game, seat.playerId)
+      // Partida com menos de dois lugares vivos não continua: encerra a sala
+      // e avisa quem ficou, em vez de deixá-lo numa mesa impossível.
+      const remaining = room.seats.filter((other) => other.conn !== null)
+      if (remaining.length < MIN_PLAYERS) {
+        for (const other of remaining) {
+          if (other.conn) sendError(other.conn, 'room-closed')
+        }
+        destroyRoom(room)
+        return
+      }
+      refreshDeadline(room)
     } else {
       room.seats = room.seats.filter((other) => other !== seat)
       if (room.seats.length === 0) {
@@ -442,6 +456,22 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
     }
     markDisconnected(room)
     broadcastSync(room)
+  }
+
+  /** Quem sai em jogo não segura a mesa: se a vez (ou a olhada) era dele, o pulo sai na hora. */
+  function forfeitPendingTurn(game: GameState, playerId: string): GameState {
+    const index = game.players.findIndex((player) => player.id === playerId)
+    if (index === -1) return game
+    if (game.phase === 'setup') {
+      return game.setupDone[index] ? game : forfeitTurn(game, playerId)
+    }
+    if (
+      (game.phase === 'turn' || game.phase === 'decide' || game.phase === 'turn-end') &&
+      game.actorIndex === index
+    ) {
+      return forfeitTurn(game, playerId)
+    }
+    return game
   }
 
   /** O anfitrião encerra a sala de vez: cada conectado recebe o motivo. */

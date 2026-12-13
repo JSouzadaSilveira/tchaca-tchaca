@@ -77,6 +77,7 @@ Como funciona:
 - O estado do jogo nunca sai do servidor. Cada conexão recebe a visão pública e a própria visão de jogador, montadas pelo `viewFor` do motor, como um snapshot completo a cada evento.
 - O servidor ignora o `playerId` que vem na ação e usa o lugar da conexão: ninguém joga no lugar de outro.
 - Cada lugar da sala tem um token, entregue na entrada e guardado no `localStorage` do aparelho. Se a conexão cair, o cliente reconecta com o mesmo token e volta ao seu lugar. Desconectar durante o jogo não remove o jogador: a rodada espera por ele, e os demais veem "X desconectou".
+- Em partida, o botão "Abandonar partida" (canto inferior esquerdo) tira a pessoa da mesa com confirmação: o lugar fica vazio, a vez que era dele passa na hora e quem fica termina a partida. Se sobrar só uma pessoa conectada, a sala se encerra para todos.
 - As decisões de jogo assumidas para esta versão estão na lista de "Regras implementadas" acima.
 
 O servidor impõe limites: um ping de vida a cada 30 segundos, mensagens de no máximo 4KB, 20 mensagens por segundo por conexão, até 100 salas e 300 conexões. Salas vazias são descartadas depois de 5 minutos no lobby ou de 10 minutos em jogo sem ninguém conectado.

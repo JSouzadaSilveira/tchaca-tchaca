@@ -424,6 +424,37 @@ describe('leave', () => {
     expect(back.errors()).toEqual([])
   })
 
+  it('em jogo, sair pula a olhada que era dele e a partida segue com quem ficou', () => {
+    const { store, code, seats } = gameWith4()
+    const antes = store.getRoom(code)?.game
+    if (!antes || antes.phase !== 'setup') throw new Error('partida não está na olhada')
+    const { playerId } = joinedOf(seats[1])
+    store.handleMessage(seats[1].conn, raw({ type: 'leave' }))
+
+    const game = store.getRoom(code)?.game
+    if (!game) throw new Error('a partida sumiu')
+    // A olhada dele acabou na hora: pulo no histórico, cartas continuam baixas.
+    const pulo = game.log.find((entry) => entry.type === 'look-forfeit')
+    expect(pulo && pulo.type === 'look-forfeit' ? pulo.playerId : null).toBe(playerId)
+    const index = antes.players.findIndex((player) => player.id === playerId)
+    expect(game.setupDone[index]).toBe(true)
+    // Três conexões vivas: a sala segue de pé, sem erro para quem ficou.
+    expect(store.getRoom(code)).toBeDefined()
+    expect(seats[0].errors()).toEqual([])
+  })
+
+  it('em jogo, sair deixando um só conectado encerra a sala para quem ficou', () => {
+    const { store, code, seats } = gameWith4()
+    store.handleMessage(seats[1].conn, raw({ type: 'leave' }))
+    store.handleMessage(seats[2].conn, raw({ type: 'leave' }))
+    store.handleMessage(seats[3].conn, raw({ type: 'leave' }))
+
+    // Sobrou só o anfitrião: a sala acaba e ele recebe o motivo.
+    expect(seats[0].errors()).toEqual(['room-closed'])
+    expect(store.getRoom(code)).toBeUndefined()
+    expect(store.rooms()).toHaveLength(0)
+  })
+
   it('leave de quem não tem lugar recebe not-in-room', () => {
     const store = createRoomStore()
     const fake = fakeConnection()

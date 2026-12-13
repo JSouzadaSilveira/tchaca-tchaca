@@ -243,6 +243,10 @@ export const TEXT = {
     closeRoomTitle: 'Encerrar sala para todos',
     closeRoomText: 'A sala acaba para todo mundo, esteja a partida esperando ou em jogo. Não tem volta.',
     closeRoomConfirm: 'Encerrar para todos',
+    abandonTitle: 'Abandonar a partida',
+    abandonText:
+      'Você sai e a sua vez passa na hora: quem fica continua a partida sem você. Se sobrar só uma pessoa, a sala se encerra. Não tem volta.',
+    abandonConfirm: 'Abandonar',
   },
   scoreboard: {
     // O chip vermelho de quem pediu tchaca-tchaca.
@@ -352,6 +356,7 @@ export const TEXT = {
           : `Faltam ${missing} jogadores para começar.`,
       waitingHost: 'Aguardando o anfitrião começar a partida.',
       leave: 'Sair da sala',
+      abandon: 'Abandonar partida',
       closeRoom: 'Encerrar sala para todos',
     },
     status: {

@@ -1,8 +1,9 @@
 // Casca do modo online: decide a tela pela fase da partida. Cada cliente tem a
 // própria visão o tempo inteiro, então nunca existe uma tela sem cartas por
 // causa de vez — quem não está na vez vê o placar e o histórico enquanto espera.
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { TEXT } from '../../i18n/pt-BR'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EventList } from '../components/EventLog'
 import { ScoreboardDrawer } from '../components/ScoreboardDrawer'
 import { useGame } from '../game-context'
@@ -105,7 +106,37 @@ export function OnlineGameShell() {
         </div>
       )}
       {content}
+
+      {/* Abandonar vale enquanto a partida roda; no fim de jogo as telas já
+          têm o seu próprio "sair da sala". */}
+      {table.phase !== 'game-over' && <AbandonButton onConfirm={leave} />}
     </div>
+  )
+}
+
+/** Abandono da partida: fixo no canto inferior esquerdo, com confirmação. */
+function AbandonButton({ onConfirm }: { onConfirm: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+
+  return (
+    <>
+      <button
+        type="button"
+        className="btn btn-call fixed bottom-3 left-3 z-40"
+        onClick={() => setConfirming(true)}
+      >
+        {TEXT.online.room.abandon}
+      </button>
+      {confirming && (
+        <ConfirmDialog
+          title={TEXT.confirm.abandonTitle}
+          description={TEXT.confirm.abandonText}
+          confirmLabel={TEXT.confirm.abandonConfirm}
+          onConfirm={onConfirm}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </>
   )
 }
 

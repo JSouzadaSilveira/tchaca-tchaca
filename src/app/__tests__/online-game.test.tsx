@@ -216,6 +216,22 @@ describe('mesa online', () => {
     expect(sockets[0].sentPayloads()).toEqual([{ type: 'action', action: { type: 'next-round' } }])
   })
 
+  it('abandonar a partida pede confirmação e manda leave', async () => {
+    const state = knownTable()
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    enterGame(sockets, state)
+
+    await user.click(screen.getByRole('button', { name: TEXT.online.room.abandon }))
+    // A confirmação é local: nada sai antes do confirmar.
+    expect(sockets[0].sentPayloads()).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: TEXT.confirm.abandonConfirm }))
+    expect(sockets[0].sentPayloads()).toEqual([{ type: 'leave' }])
+    // De volta ao lobby: nem a mesa nem o botão de abandonar ficam na tela.
+    expect(screen.queryByRole('button', { name: TEXT.online.room.abandon })).toBeNull()
+  })
+
   it('avisa quando um jogador da mesa desconecta', () => {
     const state = knownTable()
     const meId = actorIdOf(state)
