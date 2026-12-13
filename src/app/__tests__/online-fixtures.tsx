@@ -27,7 +27,7 @@ import type {
 } from '../../protocol/messages'
 import { OnlineProvider } from '../online/OnlineProvider'
 import { OnlineShell } from '../online/OnlineShell'
-import { SettingsProvider } from '../settings-context'
+import { SettingsProvider } from '../settings/context'
 
 // O Vitest roda sem globais: sem isto, a tela de um teste atrapalha o seguinte.
 afterEach(() => {

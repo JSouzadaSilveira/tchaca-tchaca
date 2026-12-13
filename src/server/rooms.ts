@@ -9,8 +9,6 @@ import {
   applyAction,
   createGame,
   forfeitTurn,
-  publicView,
-  viewFor,
   type Action,
   type GameState,
   type Rng,
@@ -19,11 +17,9 @@ import { isClientMessage } from '../protocol/guards'
 import type {
   ClientMessage,
   ErrorCode,
-  GameSync,
-  RoomView,
   ServerMessage,
-  TurnDeadline,
 } from '../protocol/messages'
+import { gameSyncOf, refreshDeadline, roomView } from './room-views'
 
 /** O que o servidor precisa de uma conexão. Quem adapta o `ws` é session.ts. */
 export interface PlayerConnection {
@@ -145,83 +141,6 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
     send(conn, { type: 'error', code })
   }
 
-  function roomView(room: Room): RoomView {
-    return {
-      code: room.code,
-      hostId: room.hostId,
-      scoreLimit: room.scoreLimit,
-      turnSeconds: room.turnSeconds,
-      players: room.seats.map((seat) => ({
-        id: seat.playerId,
-        name: seat.name,
-        connected: seat.connected,
-      })),
-    }
-  }
-
-  /**
-   * O prazo que este lugar recebe. Nos turnos é um só para todos: o do jogador
-   * da vez, que aparece no painel de espera de quem aguarda. Na olhada inicial
-   * cada pendente recebe o próprio (todos anclados no mesmo instante) e quem
-   * já concluiu não recebe nenhum.
-   */
-  function deadlineFor(room: Room, playerId: string): TurnDeadline | null {
-    const game = room.game
-    if (!game || room.turnSeconds === 0 || !room.deadline) return null
-    const { playerId: named, endsAt } = room.deadline
-    if (named !== null) {
-      return { playerId: named, endsAt, serverNow: now() }
-    }
-    const index = game.players.findIndex((player) => player.id === playerId)
-    if (index === -1 || game.setupDone[index]) return null
-    return { playerId, endsAt, serverNow: now() }
-  }
-
-  /** A partida como um lugar a vê: parte pública + visão privada dele. */
-  function gameSyncOf(room: Room, playerId: string): GameSync | null {
-    if (!room.game) return null
-    return {
-      table: publicView(room.game),
-      view: viewFor(room.game, playerId),
-      turnDeadline: deadlineFor(room, playerId),
-    }
-  }
-
-  /**
-   * Reancora o prazo da sala no estado atual. A chave muda só quando muda
-   * quem precisa agir, então uma ação dentro do mesmo turno não recomeça o
-   * relógio — e a olhada inicial inteira corre no instante do começo da rodada.
-   */
-  function refreshDeadline(room: Room): void {
-    const game = room.game
-    if (!game || room.turnSeconds === 0) {
-      room.deadline = null
-      return
-    }
-    const ms = room.turnSeconds * 1000
-    if (game.phase === 'setup') {
-      const pending = game.setupDone.some((done) => !done)
-      const key = `setup:${game.round}`
-      if (!pending) {
-        room.deadline = null
-      } else if (room.deadline?.key !== key) {
-        room.deadline = { key, playerId: null, endsAt: now() + ms }
-      }
-      return
-    }
-    const actorId = game.players[game.actorIndex]?.id
-    if (!actorId || game.phase === 'round-over' || game.phase === 'game-over') {
-      room.deadline = null
-      return
-    }
-    const key = `turn:${game.round}:${actorId}`
-    // A chave igual não basta: se o registro aponta para outro jogador (só
-    // acontece corrompido), reconstrói com janela nova — recuperação segura.
-    if (room.deadline?.key !== key || room.deadline?.playerId !== actorId) {
-      room.deadline = { key, playerId: actorId, endsAt: now() + ms }
-    }
-  }
-
   /**
    * Cada conexão recebe a sua própria cópia do sync (a visão privada é por
    * jogador). `except` evita sync duplicado para quem acabou de receber um.
@@ -232,7 +151,7 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
       send(seat.conn, {
         type: 'sync',
         room: roomView(room),
-        game: gameSyncOf(room, seat.playerId),
+        game: gameSyncOf(room, seat.playerId, now),
       })
     }
   }
@@ -249,7 +168,7 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
     send(conn, {
       type: 'sync',
       room: roomView(room),
-      game: gameSyncOf(room, seat.playerId),
+      game: gameSyncOf(room, seat.playerId, now),
     })
   }
 
@@ -444,7 +363,7 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
         destroyRoom(room)
         return
       }
-      refreshDeadline(room)
+      refreshDeadline(room, now)
     } else {
       room.seats = room.seats.filter((other) => other !== seat)
       if (room.seats.length === 0) {
@@ -523,7 +442,7 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
       rng,
     )
     // A olhada inicial já corre contra o relógio: ninguém segura o começo.
-    refreshDeadline(room)
+    refreshDeadline(room, now)
     broadcastSync(room)
   }
 
@@ -552,7 +471,7 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
       return
     }
     // O prazo segue o estado novo: mudou a vez, reancora antes do sync.
-    refreshDeadline(room)
+    refreshDeadline(room, now)
     broadcastSync(room)
   }
 
@@ -670,7 +589,7 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
         // Nada aqui deve lançar; se lançar, o reancora abaixo devolve a sala
         // a um prazo consistente e o laço segue para as outras salas.
       }
-      refreshDeadline(room)
+      refreshDeadline(room, now)
       broadcastSync(room)
     }
   }

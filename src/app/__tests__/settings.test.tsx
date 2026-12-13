@@ -5,8 +5,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { TEXT } from '../../i18n/pt-BR'
 import { SettingsCorner } from '../components/SettingsModal'
-import { SettingsProvider } from '../settings-context'
-import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../settings-store'
+import { SettingsProvider } from '../settings/context'
+import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../settings/store'
 
 afterEach(() => {
   cleanup()

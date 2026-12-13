@@ -4,7 +4,7 @@ import { ErrorBoundary } from './app/components/ErrorBoundary'
 import { SettingsCorner } from './app/components/SettingsModal'
 import { OnlineProvider } from './app/online/OnlineProvider'
 import { OnlineShell } from './app/online/OnlineShell'
-import { SettingsProvider } from './app/settings-context'
+import { SettingsProvider } from './app/settings/context'
 
 export default function App() {
   return (

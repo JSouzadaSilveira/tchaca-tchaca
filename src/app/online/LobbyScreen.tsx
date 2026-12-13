@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { GAME_NAME, TEXT } from '../../i18n/pt-BR'
 import { Segmented, inputClass } from '../components/form'
-import { useSettings } from '../settings-context'
+import { useSettings } from '../settings/context'
 import { useOnline } from './online-context'
 
 /** Presets de tempo por turno, em segundos; 0 é a opção "sem limite". */

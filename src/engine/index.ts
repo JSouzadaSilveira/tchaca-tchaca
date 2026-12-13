@@ -7,14 +7,13 @@ export {
   handPoints,
 } from './cards'
 export { DECKS, DECK_SIZE, TOTAL_CARDS, buildDeck } from './deck'
+export { RuleError, type RuleErrorCode } from './errors'
+export { createGame } from './setup'
 export {
-  RuleError,
   applyAction,
-  createGame,
   forfeitTurn,
   isPublicPhase,
   legalActions,
-  type RuleErrorCode,
 } from './game'
 export { createSeededRng, shuffle, type Rng } from './rng'
 export {

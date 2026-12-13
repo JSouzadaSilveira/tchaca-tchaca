@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { TEXT } from '../../i18n/pt-BR'
 import { inputClass } from './form'
-import { useSettings } from '../settings-context'
+import { useSettings } from '../settings/context'
 import { Modal } from './RulesModal'
 import { GearIcon } from './cartoon'
 

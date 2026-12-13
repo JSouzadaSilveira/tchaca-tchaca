@@ -4,7 +4,7 @@ import {
   loadSettings,
   saveSettings,
   type UserSettings,
-} from './settings-store'
+} from './store'
 
 interface SettingsContextValue {
   settings: UserSettings
