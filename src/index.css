@@ -168,7 +168,9 @@ body {
    3. delta-rise: no fim da rodada, o +N sobe e aparece uma vez;
    4. danger-pulse: o pulso do "Tempo esgotado";
    5. notice-in/out: o aviso flutuante entra e sai pela esquerda;
-   6. slide-in: o placar lateral entra deslizando da direita. */
+   6. slide-in: o placar lateral entra deslizando da direita;
+   7. blast-shake/pop/flash: a explosão do tchaca-tchaca na tela de quem não
+      pediu — tremida da página, o banner saltando e o clarão dourado. */
 @keyframes tchaca-deal-in {
   from {
     transform: scale(0.9) rotate(-3deg);
@@ -257,6 +259,60 @@ body {
 }
 .slide-in {
   animation: tchaca-slide-in 250ms ease-out;
+}
+/* 7. A explosão do tchaca-tchaca. A tremida vai no body (TchacaExplosion
+   alterna a classe): transform no body move página e overlay juntos. */
+@keyframes tchaca-blast-shake {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate(3px, -2px) rotate(0.3deg);
+  }
+  40% {
+    transform: translate(-3px, 2px) rotate(-0.3deg);
+  }
+  60% {
+    transform: translate(2px, 2px) rotate(0.2deg);
+  }
+  80% {
+    transform: translate(-2px, -1px) rotate(-0.2deg);
+  }
+}
+@keyframes tchaca-blast-pop {
+  0% {
+    transform: scale(0.5) rotate(-6deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.06) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-2deg);
+    opacity: 1;
+  }
+}
+@keyframes tchaca-blast-flash {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.blast-shake {
+  animation: tchaca-blast-shake 600ms ease-in-out;
+}
+.blast-pop {
+  animation: tchaca-blast-pop 400ms ease-out forwards;
+}
+.blast-flash {
+  animation: tchaca-blast-flash 500ms ease-out forwards;
 }
 
 /* A trama de losangos do verso da carta, reaparecida discretíssima — o

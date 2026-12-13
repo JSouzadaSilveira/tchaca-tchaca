@@ -6,6 +6,7 @@ import { TEXT } from '../../i18n/pt-BR'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EventList } from '../components/EventLog'
 import { ScoreboardDrawer } from '../components/ScoreboardDrawer'
+import { TchacaExplosion } from '../components/TchacaExplosion'
 import { useGame } from '../game-context'
 import { playerName } from '../players'
 import { useSettings } from '../settings/context'
@@ -107,6 +108,7 @@ export function OnlineGameShell() {
         </div>
       )}
       {content}
+      <TchacaExplosion table={table} myId={myId} />
 
       {/* Abandonar vale enquanto a partida roda; no fim de jogo as telas já
           têm o seu próprio "sair da sala". */}

@@ -4,11 +4,14 @@ export interface UserSettings {
   /** Nome do jogador no online; também mora na sessão da sala, mas nasce aqui. */
   name: string
   turnSound: boolean
+  /** Explosão do tchaca-tchaca na tela quando outro jogador pede. */
+  blastAnimation: boolean
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
   name: '',
   turnSound: true,
+  blastAnimation: true,
 }
 
 const KEY = 'tchaca-settings:v1'
@@ -24,6 +27,10 @@ export function loadSettings(): UserSettings {
       name: typeof record.name === 'string' ? record.name : DEFAULT_SETTINGS.name,
       turnSound:
         typeof record.turnSound === 'boolean' ? record.turnSound : DEFAULT_SETTINGS.turnSound,
+      blastAnimation:
+        typeof record.blastAnimation === 'boolean'
+          ? record.blastAnimation
+          : DEFAULT_SETTINGS.blastAnimation,
     }
   } catch {
     return { ...DEFAULT_SETTINGS }

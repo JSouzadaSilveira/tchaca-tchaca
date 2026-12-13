@@ -63,6 +63,16 @@ function buildDeck() {
   return cards;
 }
 
+// src/engine/errors.ts
+var RuleError = class extends Error {
+  code;
+  constructor(code, message) {
+    super(message);
+    this.name = "RuleError";
+    this.code = code;
+  }
+};
+
 // src/engine/rng.ts
 function shuffle(items, rng) {
   const result = [...items];
@@ -81,19 +91,7 @@ var MIN_PLAYERS = 2;
 var MAX_PLAYERS = 6;
 var START_PEEKS = 2;
 
-// src/engine/game.ts
-var LOG_LIMIT = 60;
-var RuleError = class extends Error {
-  code;
-  constructor(code, message) {
-    super(message);
-    this.name = "RuleError";
-    this.code = code;
-  }
-};
-function isPublicPhase(phase) {
-  return phase === "round-over" || phase === "game-over";
-}
+// src/engine/setup.ts
 function validateConfig(config) {
   const count = config.players.length;
   if (!Number.isInteger(count) || count < MIN_PLAYERS || count > MAX_PLAYERS) {
@@ -193,14 +191,24 @@ function hiddenSlots(player) {
 function setupActions(state, index) {
   const who = state.players[index].id;
   if (state.setupDone[index]) return [];
-  if (state.setupPeeksLeft[index] > 0) {
-    return hiddenSlots(state.players[index]).map((slot) => ({
-      type: "setup-peek",
-      playerId: who,
-      slot
-    }));
+  return hiddenSlots(state.players[index]).map((slot) => ({
+    type: "setup-peek",
+    playerId: who,
+    slot
+  }));
+}
+function setupIndexOf(state, playerId) {
+  const index = state.players.findIndex((player) => player.id === playerId);
+  if (index === -1) {
+    throw new RuleError("unknown-player", `Jogador desconhecido: "${playerId}".`);
   }
-  return [{ type: "setup-done", playerId: who }];
+  return index;
+}
+
+// src/engine/game.ts
+var LOG_LIMIT = 60;
+function isPublicPhase(phase) {
+  return phase === "round-over" || phase === "game-over";
 }
 function legalActions(state, playerId) {
   if (state.phase === "game-over") return [];
@@ -274,13 +282,6 @@ function requireActor(state, action) {
   }
   if (index !== state.actorIndex) {
     throw new RuleError("not-your-turn", `N\xE3o \xE9 a vez de "${action.playerId}".`);
-  }
-  return index;
-}
-function setupIndexOf(state, playerId) {
-  const index = state.players.findIndex((player) => player.id === playerId);
-  if (index === -1) {
-    throw new RuleError("unknown-player", `Jogador desconhecido: "${playerId}".`);
   }
   return index;
 }
@@ -398,7 +399,8 @@ function applyAction(state, action, rng = Math.random) {
   const next = draft(state);
   switch (action.type) {
     // Olhada inicial: todos veem 2 das suas cartas ao mesmo tempo, cada um por
-    // si. Não é um turno e não há ordem.
+    // si. Não é um turno e não há ordem. Olhar as duas já conclui — não existe
+    // confirmação: quando o último termina, a rodada começa.
     case "setup-peek": {
       const index = setupIndexOf(next, action.playerId);
       requirePhase(next, "setup");
@@ -412,21 +414,10 @@ function applyAction(state, action, rng = Math.random) {
       next.players[index].hand[action.slot].knownByOwner = true;
       next.setupPeeksLeft[index] -= 1;
       next.log.push({ type: "setup-peek", playerId: action.playerId, slot: action.slot });
-      break;
-    }
-    // Conclui a própria olhada. Quando o último conclui, a rodada começa.
-    case "setup-done": {
-      const index = setupIndexOf(next, action.playerId);
-      requirePhase(next, "setup");
-      if (next.setupPeeksLeft[index] > 0) {
-        throw new RuleError("peeks-pending", "Ainda faltam olhadas neste in\xEDcio de rodada.");
+      if (next.setupPeeksLeft[index] === 0) {
+        next.setupDone[index] = true;
+        if (next.setupDone.every(Boolean)) beginTurns(next);
       }
-      if (next.setupDone[index]) {
-        throw new RuleError("setup-already-done", "A sua olhada do in\xEDcio da rodada j\xE1 acabou.");
-      }
-      next.setupDone[index] = true;
-      next.log.push({ type: "setup-done", playerId: action.playerId });
-      if (next.setupDone.every(Boolean)) beginTurns(next);
       break;
     }
     // Ação 1: vira a carta do monte, que fica à vista de todos.
@@ -535,7 +526,7 @@ function applyAction(state, action, rng = Math.random) {
   trimLog(next);
   return next;
 }
-function forfeitTurn(state, playerId) {
+function forfeitTurn(state, playerId, rng = Math.random) {
   const index = state.players.findIndex((player) => player.id === playerId);
   if (index === -1) {
     throw new RuleError("unknown-player", `Jogador desconhecido: "${playerId}".`);
@@ -545,9 +536,16 @@ function forfeitTurn(state, playerId) {
     if (next.setupDone[index]) {
       throw new RuleError("setup-already-done", "A sua olhada do in\xEDcio da rodada j\xE1 acabou.");
     }
-    next.setupPeeksLeft[index] = 0;
-    next.setupDone[index] = true;
     next.log.push({ type: "look-forfeit", playerId });
+    const player = next.players[index];
+    while (next.setupPeeksLeft[index] > 0) {
+      const slots = hiddenSlots(player);
+      const slot = slots[Math.floor(rng() * slots.length)];
+      player.hand[slot].knownByOwner = true;
+      next.setupPeeksLeft[index] -= 1;
+      next.log.push({ type: "setup-peek", playerId, slot });
+    }
+    next.setupDone[index] = true;
     if (next.setupDone.every(Boolean)) beginTurns(next);
     trimLog(next);
     return next;
@@ -643,7 +641,6 @@ function isAction(value) {
     case "take-discard":
     case "keep-flipped":
       return isString(value.playerId) && typeof value.slot === "number";
-    case "setup-done":
     case "flip":
     case "discard-flipped":
     case "end-turn":
@@ -672,6 +669,67 @@ function isClientMessage(value) {
       return isAction(value.action);
     default:
       return false;
+  }
+}
+
+// src/server/room-views.ts
+function roomView(room) {
+  return {
+    code: room.code,
+    hostId: room.hostId,
+    scoreLimit: room.scoreLimit,
+    turnSeconds: room.turnSeconds,
+    players: room.seats.map((seat) => ({
+      id: seat.playerId,
+      name: seat.name,
+      connected: seat.connected
+    }))
+  };
+}
+function deadlineFor(room, playerId, now) {
+  const game = room.game;
+  if (!game || room.turnSeconds === 0 || !room.deadline) return null;
+  const { playerId: named, endsAt } = room.deadline;
+  if (named !== null) {
+    return { playerId: named, endsAt, serverNow: now() };
+  }
+  const index = game.players.findIndex((player) => player.id === playerId);
+  if (index === -1 || game.setupDone[index]) return null;
+  return { playerId, endsAt, serverNow: now() };
+}
+function gameSyncOf(room, playerId, now) {
+  if (!room.game) return null;
+  return {
+    table: publicView(room.game),
+    view: viewFor(room.game, playerId),
+    turnDeadline: deadlineFor(room, playerId, now)
+  };
+}
+function refreshDeadline(room, now) {
+  const game = room.game;
+  if (!game || room.turnSeconds === 0) {
+    room.deadline = null;
+    return;
+  }
+  const ms = room.turnSeconds * 1e3;
+  if (game.phase === "setup") {
+    const pending = game.setupDone.some((done) => !done);
+    const key2 = `setup:${game.round}`;
+    if (!pending) {
+      room.deadline = null;
+    } else if (room.deadline?.key !== key2) {
+      room.deadline = { key: key2, playerId: null, endsAt: now() + ms };
+    }
+    return;
+  }
+  const actorId = game.players[game.actorIndex]?.id;
+  if (!actorId || game.phase === "round-over" || game.phase === "game-over") {
+    room.deadline = null;
+    return;
+  }
+  const key = `turn:${game.round}:${actorId}`;
+  if (room.deadline?.key !== key || room.deadline?.playerId !== actorId) {
+    room.deadline = { key, playerId: actorId, endsAt: now() + ms };
   }
 }
 
@@ -706,72 +764,13 @@ function createRoomStore(options = {}) {
   function sendError(conn, code) {
     send(conn, { type: "error", code });
   }
-  function roomView(room) {
-    return {
-      code: room.code,
-      hostId: room.hostId,
-      scoreLimit: room.scoreLimit,
-      turnSeconds: room.turnSeconds,
-      players: room.seats.map((seat) => ({
-        id: seat.playerId,
-        name: seat.name,
-        connected: seat.connected
-      }))
-    };
-  }
-  function deadlineFor(room, playerId) {
-    const game = room.game;
-    if (!game || room.turnSeconds === 0 || !room.deadline) return null;
-    const { playerId: named, endsAt } = room.deadline;
-    if (named !== null) {
-      return { playerId: named, endsAt, serverNow: now() };
-    }
-    const index = game.players.findIndex((player) => player.id === playerId);
-    if (index === -1 || game.setupDone[index]) return null;
-    return { playerId, endsAt, serverNow: now() };
-  }
-  function gameSyncOf(room, playerId) {
-    if (!room.game) return null;
-    return {
-      table: publicView(room.game),
-      view: viewFor(room.game, playerId),
-      turnDeadline: deadlineFor(room, playerId)
-    };
-  }
-  function refreshDeadline(room) {
-    const game = room.game;
-    if (!game || room.turnSeconds === 0) {
-      room.deadline = null;
-      return;
-    }
-    const ms = room.turnSeconds * 1e3;
-    if (game.phase === "setup") {
-      const pending = game.setupDone.some((done) => !done);
-      const key2 = `setup:${game.round}`;
-      if (!pending) {
-        room.deadline = null;
-      } else if (room.deadline?.key !== key2) {
-        room.deadline = { key: key2, playerId: null, endsAt: now() + ms };
-      }
-      return;
-    }
-    const actorId = game.players[game.actorIndex]?.id;
-    if (!actorId || game.phase === "round-over" || game.phase === "game-over") {
-      room.deadline = null;
-      return;
-    }
-    const key = `turn:${game.round}:${actorId}`;
-    if (room.deadline?.key !== key || room.deadline?.playerId !== actorId) {
-      room.deadline = { key, playerId: actorId, endsAt: now() + ms };
-    }
-  }
   function broadcastSync(room, except) {
     for (const seat of room.seats) {
       if (!seat.conn || seat.conn === except) continue;
       send(seat.conn, {
         type: "sync",
         room: roomView(room),
-        game: gameSyncOf(room, seat.playerId)
+        game: gameSyncOf(room, seat.playerId, now)
       });
     }
   }
@@ -787,7 +786,7 @@ function createRoomStore(options = {}) {
     send(conn, {
       type: "sync",
       room: roomView(room),
-      game: gameSyncOf(room, seat.playerId)
+      game: gameSyncOf(room, seat.playerId, now)
     });
   }
   function newToken() {
@@ -935,6 +934,16 @@ function createRoomStore(options = {}) {
     seat.conn = null;
     if (room.game) {
       seat.connected = false;
+      room.game = forfeitPendingTurn(room.game, seat.playerId);
+      const remaining = room.seats.filter((other) => other.conn !== null);
+      if (remaining.length < MIN_PLAYERS) {
+        for (const other of remaining) {
+          if (other.conn) sendError(other.conn, "room-closed");
+        }
+        destroyRoom(room);
+        return;
+      }
+      refreshDeadline(room, now);
     } else {
       room.seats = room.seats.filter((other) => other !== seat);
       if (room.seats.length === 0) {
@@ -945,6 +954,17 @@ function createRoomStore(options = {}) {
     }
     markDisconnected(room);
     broadcastSync(room);
+  }
+  function forfeitPendingTurn(game, playerId) {
+    const index = game.players.findIndex((player) => player.id === playerId);
+    if (index === -1) return game;
+    if (game.phase === "setup") {
+      return game.setupDone[index] ? game : forfeitTurn(game, playerId);
+    }
+    if ((game.phase === "turn" || game.phase === "decide" || game.phase === "turn-end") && game.actorIndex === index) {
+      return forfeitTurn(game, playerId);
+    }
+    return game;
   }
   function handleCloseRoom(conn) {
     const session = seatByConn.get(conn);
@@ -988,7 +1008,7 @@ function createRoomStore(options = {}) {
       },
       rng
     );
-    refreshDeadline(room);
+    refreshDeadline(room, now);
     broadcastSync(room);
   }
   function handleAction(conn, action) {
@@ -1010,7 +1030,7 @@ function createRoomStore(options = {}) {
       sendError(conn, "game-error");
       return;
     }
-    refreshDeadline(room);
+    refreshDeadline(room, now);
     broadcastSync(room);
   }
   function handleMessage(conn, raw) {
@@ -1105,7 +1125,7 @@ function createRoomStore(options = {}) {
         }
       } catch {
       }
-      refreshDeadline(room);
+      refreshDeadline(room, now);
       broadcastSync(room);
     }
   }

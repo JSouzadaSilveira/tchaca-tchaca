@@ -20,8 +20,8 @@ describe('preferências do jogador', () => {
     localStorage.setItem('tchaca-settings:v1', '{invalido')
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
 
-    saveSettings({ name: '', turnSound: false })
-    expect(loadSettings()).toEqual({ name: '', turnSound: false })
+    saveSettings({ name: '', turnSound: false, blastAnimation: true })
+    expect(loadSettings()).toEqual({ name: '', turnSound: false, blastAnimation: true })
   })
 
   it('o botão no canto inferior direito abre o modal e alterna o som da vez', async () => {
@@ -45,6 +45,23 @@ describe('preferências do jogador', () => {
 
     await user.click(screen.getByRole('button', { name: TEXT.rules.close }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('o interruptor da explosão do tchaca alterna e persiste', async () => {
+    const user = userEvent.setup()
+    render(
+      <SettingsProvider>
+        <SettingsCorner />
+      </SettingsProvider>,
+    )
+
+    await user.click(screen.getByRole('button', { name: TEXT.settings.open }))
+    const toggle = screen.getByRole('switch', { name: TEXT.settings.blastAnimation })
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(loadSettings().blastAnimation).toBe(false)
   })
 
   it('o nome digitado no modal fica guardado no aparelho', async () => {

@@ -280,6 +280,11 @@ export const TEXT = {
   log: {
     title: 'Histórico',
   },
+  // Explosão do tchaca-tchaca na tela de quem não pediu.
+  blast: {
+    shout: 'Tchaca-tchaca!',
+    by: (name: string) => `${name} pediu tchaca-tchaca!`,
+  },
   summary: {
     title: (round: number) => `Fim da rodada ${round}`,
     caller: (name: string) => `${name} pediu tchaca-tchaca.`,
@@ -313,6 +318,8 @@ export const TEXT = {
     playerNameHint: 'Aparece para os outros jogadores nas salas online.',
     turnSound: 'Notificação',
     turnSoundHint: 'Toca um aviso quando chegar a sua vez de jogar.',
+    blastAnimation: 'Explosão do tchaca-tchaca',
+    blastAnimationHint: 'Mostra a explosão na sua tela quando outro jogador pede tchaca-tchaca.',
   },
   error: {
     title: 'Algo deu errado',
