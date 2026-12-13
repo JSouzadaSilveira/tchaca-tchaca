@@ -20,8 +20,7 @@ export const SUIT_NAME: Record<Suit, string> = {
 
 /**
  * Escrita que aparece na carta: a letra do rank, como num baralho de verdade
- * (A, J, Q e R — o R de Rei é a convenção brasileira). Nomes por extenso
- * ficam para texto corrido, em `RANK_NAME`.
+ * (A, J, Q e K). Nomes por extenso ficam para texto corrido, em `RANK_NAME`.
  */
 export const RANK_LABEL: Record<Rank, string> = {
   A: 'A',
@@ -36,7 +35,7 @@ export const RANK_LABEL: Record<Rank, string> = {
   '10': '10',
   J: 'J',
   Q: 'Q',
-  K: 'R',
+  K: 'K',
 }
 
 export const RANK_NAME: Record<Rank, string> = {
@@ -55,7 +54,7 @@ export const RANK_NAME: Record<Rank, string> = {
   K: 'Rei',
 }
 
-/** Escrita curta da carta, como "R♥". Só para a face da carta; em textos, use `cardName`. */
+/** Escrita curta da carta, como "K♥". Só para a face da carta; em textos, use `cardName`. */
 export function cardLabel(card: Card): string {
   return `${RANK_LABEL[card.rank]}${SUIT_SYMBOL[card.suit]}`
 }
