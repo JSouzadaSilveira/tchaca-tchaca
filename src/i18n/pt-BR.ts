@@ -319,7 +319,7 @@ export const TEXT = {
     turnSound: 'Notificação',
     turnSoundHint: 'Toca um aviso quando chegar a sua vez de jogar.',
     blastAnimation: 'Explosão do tchaca-tchaca',
-    blastAnimationHint: 'Mostra a explosão na sua tela quando outro jogador pede tchaca-tchaca.',
+    blastAnimationHint: 'Mostra a explosão com estrondo na sua tela quando outro jogador pede tchaca-tchaca.',
   },
   error: {
     title: 'Algo deu errado',

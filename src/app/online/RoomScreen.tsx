@@ -27,7 +27,7 @@ export function RoomScreen() {
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-5 px-4 py-8">
       <header className="text-center">
         <h1 className="font-display text-4xl font-extrabold tracking-tight">{GAME_NAME}</h1>
-        <p className="mt-1 text-sm text-card-ink/70">{TEXT.online.room.codeHint}</p>
+        <p className="mt-1 text-sm text-card-cream/70">{TEXT.online.room.codeHint}</p>
       </header>
 
       {/* Letra grande de propósito: alguém lê daqui e digita no outro aparelho. */}
@@ -78,7 +78,7 @@ export function RoomScreen() {
           )}
         </div>
       ) : (
-        <p role="status" className="text-center text-lg text-card-ink/70">
+        <p role="status" className="text-center text-lg text-card-cream/70">
           {TEXT.online.room.waitingHost}
         </p>
       )}

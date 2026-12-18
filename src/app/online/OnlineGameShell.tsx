@@ -21,30 +21,43 @@ export function OnlineGameShell() {
   const { view, table, resultOpen, revealResult } = useGame()
   const { settings } = useSettings()
   const wasMyTurnRef = useRef(false)
+  // Borda do tchaca para detectar a explosão: `seen` do TchacaExplosion espelha
+  // esta inicialização, para reconectar no meio da volta não suprimir o aviso.
+  const wasTchacaRef = useRef(table.tchaca !== null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const isMyTurn =
     view !== null &&
     table.actorId === view.me.id &&
     (table.phase === 'turn' || table.phase === 'decide' || table.phase === 'turn-end')
+  const tchacaCaller = table.tchaca?.callerId ?? null
 
   useEffect(() => {
     const wasMyTurn = wasMyTurnRef.current
+    const wasTchaca = wasTchacaRef.current
     wasMyTurnRef.current = isMyTurn
+    wasTchacaRef.current = tchacaCaller !== null
     if (!wasMyTurn && isMyTurn && settings.turnSound) {
-      try {
-        if (typeof Audio !== 'undefined') {
-          if (!audioRef.current) {
-            audioRef.current = new Audio('/sounds/turn-notify.mp3')
+      // A chamada do tchaca encerra o turno de quem pediu e abre o do seguinte:
+      // esse começo de vez coincide com a explosão, cujo estrondo substitui o
+      // aviso. Nos turnos seguintes da volta final o tchaca já estava setado —
+      // sem borda nova, sem explosão nova, e o aviso toca normalmente.
+      const blastFires = !wasTchaca && tchacaCaller !== null && settings.blastAnimation
+      if (!blastFires) {
+        try {
+          if (typeof Audio !== 'undefined') {
+            if (!audioRef.current) {
+              audioRef.current = new Audio('/sounds/turn-notify.mp3')
+            }
+            audioRef.current.currentTime = 0
+            audioRef.current.play()?.catch(() => {})
           }
-          audioRef.current.currentTime = 0
-          audioRef.current.play()?.catch(() => {})
+        } catch {
+          // Navegadores podem bloquear áudio sem interação prévia ou em testes sem mídia.
         }
-      } catch {
-        // Navegadores podem bloquear áudio sem interação prévia ou em testes sem mídia.
       }
     }
-  }, [isMyTurn, settings.turnSound])
+  }, [isMyTurn, settings.turnSound, tchacaCaller, settings.blastAnimation])
 
   if (!game || !view) return null
 

@@ -74,12 +74,34 @@ describe('explosão do tchaca-tchaca', () => {
     // Este cliente é o p2; quem pede é o p1.
     enterGame(sockets, state, 'p2')
     expect(screen.queryByRole('alert')).toBeNull()
+    // O som pré-carrega junto com o vídeo, antes de qualquer tchaca.
+    expect(document.querySelector('audio')).not.toBeNull()
 
     push(sockets, withTchaca(state, 'p1'), 'p2')
 
     expect(screen.getByRole('alert')).toHaveTextContent(TEXT.blast.shout)
     expect(within(blastScope()).getByText(TEXT.blast.by('Jogador 1'))).toBeInTheDocument()
     expect(document.body.classList.contains('blast-shake')).toBe(true)
+  })
+
+  it('a explosão toca o estrondo junto com o vídeo', () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+
+    try {
+      const state = knownTable()
+      const { sockets } = renderOnline()
+      serverOpen(sockets[0])
+      enterGame(sockets, state, 'p2')
+
+      push(sockets, withTchaca(state, 'p1'), 'p2')
+
+      const audio = document.querySelector('audio')
+      expect(audio).not.toBeNull()
+      expect(playSpy.mock.instances).toContain(audio)
+      expect(playSpy).toHaveBeenCalled()
+    } finally {
+      playSpy.mockRestore()
+    }
   })
 
   it('tchaca próprio não dispara; na rodada seguinte, o alheio dispara', () => {
@@ -160,5 +182,6 @@ describe('explosão do tchaca-tchaca', () => {
     push(sockets, withTchaca(state, 'p1'), 'p2')
     expect(screen.queryByRole('alert')).toBeNull()
     expect(document.querySelector('video')).toBeNull()
+    expect(document.querySelector('audio')).toBeNull()
   })
 })

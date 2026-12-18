@@ -1,7 +1,8 @@
 // Explosão do tchaca-tchaca na tela de quem NÃO pediu: vídeo de explosão
-// composto sobre a mesa (fundo preto + mix-blend screen), clarão dourado,
-// banner cartoon e tremida da página. O chamador não vê — o painel de espera
-// dele já anuncia a jogada. Montado no OnlineGameShell, acima de qualquer tela.
+// composto sobre a mesa (fundo preto + mix-blend screen), estrondo sincronizado,
+// clarão dourado, banner cartoon e tremida da página. O chamador não vê nem
+// ouve — o painel de espera dele já anuncia a jogada. Montado no
+// OnlineGameShell, acima de qualquer tela.
 import { useEffect, useRef, useState } from 'react'
 import type { PublicView } from '../../engine'
 import { TEXT } from '../../i18n/pt-BR'
@@ -31,6 +32,7 @@ export function TchacaExplosion({ table, myId }: TchacaExplosionProps) {
   const [seen, setSeen] = useState(() => table.tchaca !== null)
   const [blast, setBlast] = useState<Blast | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
 
   // A detecção vive no render: reagir a mudança de props com setState no corpo
   // é o padrão do React para ajustar estado sem efeito em cascata. Marca como
@@ -51,6 +53,7 @@ export function TchacaExplosion({ table, myId }: TchacaExplosionProps) {
     if (!blast) return
     // O vídeo é capturado agora: o cleanup não deve reler o ref.
     const video = videoRef.current
+    const audio = audioRef.current
     if (!blast.reduced) {
       // A tremida vai no body: transform nele arrasta página e overlay juntos.
       document.body.classList.add('blast-shake')
@@ -60,11 +63,19 @@ export function TchacaExplosion({ table, myId }: TchacaExplosionProps) {
         video.play()?.catch(() => {})
       }
     }
+    // O estrondo não depende de movimento: com efeito reduzido, o banner
+    // continua merecendo o som. O OnlineGameShell dispensa o aviso de vez
+    // justamente para dar lugar a ele aqui.
+    if (audio) {
+      audio.currentTime = 0
+      audio.play()?.catch(() => {})
+    }
     const timeout = setTimeout(() => setBlast(null), BLAST_DURATION_MS)
     return () => {
       clearTimeout(timeout)
       document.body.classList.remove('blast-shake')
       video?.pause()
+      audio?.pause()
     }
   }, [blast])
 
@@ -76,16 +87,22 @@ export function TchacaExplosion({ table, myId }: TchacaExplosionProps) {
   return (
     <>
       {settings.blastAnimation && (
-        <video
-          ref={videoRef}
-          src="/videos/tchaca-explosion.mp4"
-          muted
-          playsInline
-          preload="auto"
-          disablePictureInPicture
-          onEnded={() => setBlast(null)}
-          className={`pointer-events-none fixed inset-0 z-50 h-full w-full object-cover mix-blend-screen ${playing ? '' : 'invisible'}`}
-        />
+        <>
+          <video
+            ref={videoRef}
+            src="/videos/tchaca-explosion.mp4"
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            onEnded={() => setBlast(null)}
+            className={`pointer-events-none fixed inset-0 z-50 h-full w-full object-cover mix-blend-screen ${playing ? '' : 'invisible'}`}
+          />
+          {/* Sempre montado com preload, como o vídeo: quando o tchaca chegar,
+              o estrondo sai na hora, sem esperar download. O som (2,48s) acaba
+              junto com o apagar do overlay (2,5s). */}
+          <audio ref={audioRef} src="/sounds/blast-explosion.mp3" preload="auto" />
+        </>
       )}
       {blast && (
         <div className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center gap-4">

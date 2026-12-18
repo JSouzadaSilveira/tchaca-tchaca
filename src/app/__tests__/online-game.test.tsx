@@ -465,4 +465,146 @@ describe('mesa online', () => {
       vi.unstubAllGlobals()
     }
   })
+
+  it('a chamada do tchaca substitui o aviso: quem entra na vez na explosão não ouve o som de turno', () => {
+    const play = vi.fn(() => Promise.resolve())
+    class FakeAudio {
+      currentTime = 0
+      play = play
+    }
+    vi.stubGlobal('Audio', FakeAudio)
+
+    try {
+      const state = knownTable()
+      const actor = state.players[state.actorIndex]
+      const viewer = state.players[(state.actorIndex + 1) % state.players.length]
+      const room = roomOf(ROOM, state.players.map((p) => player(p.id, p.name)))
+      const { sockets } = renderOnline()
+      serverOpen(sockets[0])
+      serverPush(sockets[0], { type: 'joined', playerId: viewer.id, token: TOKEN, room })
+      serverPush(sockets[0], {
+        type: 'sync',
+        room,
+        game: gameSyncFor(state, viewer.id, deadlineFor(actor.id)),
+      })
+      expect(play).not.toHaveBeenCalled()
+
+      // O tchaca do p1 encerra o próprio turno e abre o do p2 no mesmo estado:
+      // a vez começa junto com a explosão, e o estrondo toma o lugar do aviso.
+      const blastState = {
+        ...state,
+        actorIndex: (state.actorIndex + 1) % state.players.length,
+        tchaca: { callerId: actor.id },
+        log: [...state.log, { type: 'tchaca' as const, playerId: actor.id }],
+      }
+      serverPush(sockets[0], {
+        type: 'sync',
+        room,
+        game: gameSyncFor(blastState, viewer.id, deadlineFor(viewer.id)),
+      })
+      expect(play).not.toHaveBeenCalled()
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('os turnos seguintes da volta final continuam com o aviso de vez', () => {
+    const play = vi.fn(() => Promise.resolve())
+    const audioInstances: { src: string }[] = []
+    class FakeAudio {
+      src: string
+      currentTime = 0
+      play = play
+      constructor(src: string) {
+        this.src = src
+        audioInstances.push(this)
+      }
+    }
+    vi.stubGlobal('Audio', FakeAudio)
+
+    try {
+      const state = knownTable()
+      const caller = state.players[state.actorIndex]
+      const viewer = state.players[(state.actorIndex + 2) % state.players.length]
+      const room = roomOf(ROOM, state.players.map((p) => player(p.id, p.name)))
+      const { sockets } = renderOnline()
+      serverOpen(sockets[0])
+      serverPush(sockets[0], { type: 'joined', playerId: viewer.id, token: TOKEN, room })
+      serverPush(sockets[0], {
+        type: 'sync',
+        room,
+        game: gameSyncFor(state, viewer.id, deadlineFor(caller.id)),
+      })
+
+      // O tchaca chega com a vez no jogador seguinte: para este cliente, só a
+      // explosão na tela — sem transição de vez, sem som.
+      const tchacaState = {
+        ...state,
+        actorIndex: (state.actorIndex + 1) % state.players.length,
+        tchaca: { callerId: caller.id },
+        log: [...state.log, { type: 'tchaca' as const, playerId: caller.id }],
+      }
+      serverPush(sockets[0], {
+        type: 'sync',
+        room,
+        game: gameSyncFor(
+          tchacaState,
+          viewer.id,
+          deadlineFor(tchacaState.players[tchacaState.actorIndex].id),
+        ),
+      })
+      expect(play).not.toHaveBeenCalled()
+
+      // Quando a volta chega neste jogador, o tchaca já estava em andamento —
+      // sem explosão nova, e o aviso toca.
+      const myTurnState = { ...tchacaState, actorIndex: (state.actorIndex + 2) % state.players.length }
+      serverPush(sockets[0], {
+        type: 'sync',
+        room,
+        game: gameSyncFor(myTurnState, viewer.id, deadlineFor(viewer.id)),
+      })
+      expect(audioInstances[0]?.src).toBe('/sounds/turn-notify.mp3')
+      expect(play).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('reconectar no meio da volta final com a própria vez toca o aviso normal', () => {
+    const play = vi.fn(() => Promise.resolve())
+    const audioInstances: { src: string }[] = []
+    class FakeAudio {
+      src: string
+      currentTime = 0
+      play = play
+      constructor(src: string) {
+        this.src = src
+        audioInstances.push(this)
+      }
+    }
+    vi.stubGlobal('Audio', FakeAudio)
+
+    try {
+      // O estado já chega com tchaca em andamento e a vez deste cliente: na
+      // montagem não há explosão (a borda não existe), então o aviso toca.
+      const base = knownTable()
+      const caller = base.players[base.actorIndex]
+      const state = {
+        ...base,
+        actorIndex: (base.actorIndex + 1) % base.players.length,
+        tchaca: { callerId: caller.id },
+        log: [...base.log, { type: 'tchaca' as const, playerId: caller.id }],
+      }
+      const { sockets } = renderOnline()
+      serverOpen(sockets[0])
+      enterGame(sockets, state)
+
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(audioInstances[0]?.src).toBe('/sounds/turn-notify.mp3')
+      expect(play).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
