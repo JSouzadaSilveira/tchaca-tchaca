@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import type { Card } from '../../engine'
 import { TEXT, cardName } from '../../i18n/pt-BR'
-import { CardBack, CardFace } from './Card'
+import { CardBack, FlipReveal } from './Card'
 
 interface PilesProps {
   drawCount: number
@@ -50,11 +50,12 @@ export function Piles({
         }
       >
         {discardTop ? (
-          // A key por carta é o gatilho: trocou o topo do descarte, a carta entra.
-          <CardFace
+          // A key por carta é o gatilho: trocou o topo do descarte, a carta
+          // pousa de face para cima com a virada cartoon.
+          <FlipReveal
             key={discardTop.id}
             card={discardTop}
-            className="deal-in w-20 sm:w-24 lg:w-32 xl:w-40 2xl:w-48"
+            className="w-20 sm:w-24 lg:w-32 xl:w-40 2xl:w-48"
           />
         ) : (
           <div className="aspect-5/7 w-20 rounded-lg border-2 border-dashed border-card-ink/30 sm:w-24 lg:w-32 xl:w-40 2xl:w-48" />
@@ -62,10 +63,15 @@ export function Piles({
       </Pile>
       {flipped ? (
         <Pile label={TEXT.table.flipped} note={cardName(flipped)}>
-          <CardFace
+          {/* A compra do monte é o momento da revelação: o verso gira para a
+              frente com a estrela atrás, e o destaque ouro vai nas faces para
+              girar junto. (outline, não ring: o box-shadow do .sticker
+              soterrava o ring no CSS compilado.) */}
+          <FlipReveal
             key={flipped.id}
             card={flipped}
-            className="deal-in w-24 ring-4 ring-gold sm:w-28 lg:w-36 xl:w-44 2xl:w-52"
+            faceClassName="outline-4 outline-gold"
+            className="w-24 sm:w-28 lg:w-36 xl:w-44 2xl:w-52"
           />
         </Pile>
       ) : (
@@ -73,7 +79,7 @@ export function Piles({
           // Quem não virou vê o lugar da carta, não a carta: a compra do
           // monte é privada.
           <Pile label={TEXT.table.flipped} note={TEXT.table.flippedSecret}>
-            <CardBack className="w-24 ring-4 ring-gold sm:w-28 lg:w-36 xl:w-44 2xl:w-52" />
+            <CardBack className="w-24 outline-4 outline-gold sm:w-28 lg:w-36 xl:w-44 2xl:w-52" />
           </Pile>
         )
       )}

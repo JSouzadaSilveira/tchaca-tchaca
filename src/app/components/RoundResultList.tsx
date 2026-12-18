@@ -1,7 +1,7 @@
 // Lista do resultado de uma rodada: a mão revelada e os pontos de cada jogador.
 import type { RoundRow } from '../../engine'
 import { TEXT, cardName } from '../../i18n/pt-BR'
-import { CardFace } from './Card'
+import { FlipReveal } from './Card'
 
 interface RoundResultListProps {
   rows: readonly RoundRow[]
@@ -10,14 +10,22 @@ interface RoundResultListProps {
 export function RoundResultList({ rows }: RoundResultListProps) {
   return (
     <ol className="flex flex-col gap-3">
-      {rows.map((row) => (
-        <ResultRow key={row.playerId} row={row} />
+      {rows.map((row, rowIndex) => (
+        <ResultRow key={row.playerId} row={row} rowIndex={rowIndex} rowsTotal={rows.length} />
       ))}
     </ol>
   )
 }
 
-function ResultRow({ row }: { row: RoundRow }) {
+function ResultRow({
+  row,
+  rowIndex,
+  rowsTotal,
+}: {
+  row: RoundRow
+  rowIndex: number
+  rowsTotal: number
+}) {
   return (
     <li className="panel flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -30,9 +38,16 @@ function ResultRow({ row }: { row: RoundRow }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
+        {/* As mãos se revelam em cascata, uma carta atrás da outra, na ordem
+            da mesa: o momento é de virar tudo de uma vez, com gala. */}
         <span className="flex gap-1">
-          {row.hand.map((card) => (
-            <CardFace key={card.id} card={card} className="w-12 sm:w-16" />
+          {row.hand.map((card, cardIndex) => (
+            <FlipReveal
+              key={card.id}
+              card={card}
+              className="w-12 sm:w-16"
+              delay={(rowIndex * rowsTotal + cardIndex) * 110}
+            />
           ))}
         </span>
         <span className="text-sm text-card-ink/70">

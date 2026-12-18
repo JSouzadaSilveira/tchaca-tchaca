@@ -163,7 +163,8 @@ body {
 /* Catálogo de movimento: cada animação responde a um evento do jogo (ou a uma
    ação explícita de interface — o aviso e o placar lateral). Todas morrem no
    reduced-motion acima.
-   1. deal-in: a carta virada e o novo topo do descarte entram;
+   1. card-flip: a revelação cartoon de uma carta — compra do monte, descarte,
+      espiada na mão e fim de rodada;
    2. turn-pulse: o chip do jogador da vez pulsa uma vez quando a vez muda;
    3. delta-rise: no fim da rodada, o +N sobe e aparece uma vez;
    4. danger-pulse: o pulso do "Tempo esgotado";
@@ -171,15 +172,68 @@ body {
    6. slide-in: o placar lateral entra deslizando da direita;
    7. blast-shake/pop/flash: a explosão do tchaca-tchaca na tela de quem não
       pediu — tremida da página, o banner saltando e o clarão dourado. */
-@keyframes tchaca-deal-in {
-  from {
-    transform: scale(0.9) rotate(-3deg);
-    opacity: 0.6;
+/* 1. A virada cartoon em três tempos de animação clássica: o verso agacha
+      antes de virar (anticipação), a face pousa grande demais (overshoot) e
+      oscila até assentar. O .flip-scene dá a profundidade, as .flip-side
+      escondem o dorso (backface) e a de trás já nasce girada. O atraso para
+      escalonar várias cartas (fim de rodada) vem de --flip-delay. */
+@keyframes tchaca-card-flip {
+  0% {
+    transform: rotateY(180deg) scale(0.9, 0.94);
   }
-  to {
-    transform: scale(1) rotate(0deg);
+  22% {
+    transform: rotateY(158deg) scale(0.84, 0.9);
+  }
+  48% {
+    transform: rotateY(0deg) scale(1.08, 1.03);
+  }
+  64% {
+    transform: rotateY(-12deg) scale(0.98, 1.02);
+  }
+  82% {
+    transform: rotateY(5deg) scale(1.005, 0.995);
+  }
+  100% {
+    transform: rotateY(0deg) scale(1);
+  }
+}
+@keyframes tchaca-flip-pop {
+  0% {
+    transform: scale(0.2) rotate(-24deg);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(1.1) rotate(8deg);
     opacity: 1;
   }
+  55% {
+    transform: scale(1) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.92) rotate(0deg);
+    opacity: 0;
+  }
+}
+.flip-scene {
+  perspective: 900px;
+}
+.flip-card {
+  transform-style: preserve-3d;
+  animation: tchaca-card-flip 650ms cubic-bezier(0.4, 0.1, 0.3, 1) both;
+  animation-delay: var(--flip-delay, 0ms);
+}
+/* backface com prefixo: o Safari só largou o -webkit- em 2022. */
+.flip-side {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.flip-side-back {
+  transform: rotateY(180deg);
+}
+.flip-pop {
+  animation: tchaca-flip-pop 620ms ease-out both;
+  animation-delay: calc(160ms + var(--flip-delay, 0ms));
 }
 @keyframes tchaca-turn-pulse {
   0% {
@@ -210,9 +264,6 @@ body {
   50% {
     opacity: 0.55;
   }
-}
-.deal-in {
-  animation: tchaca-deal-in 180ms ease-out;
 }
 .turn-pulse {
   animation: tchaca-turn-pulse 400ms ease-out;

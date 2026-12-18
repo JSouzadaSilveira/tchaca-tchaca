@@ -1,7 +1,7 @@
 // Face da carta desenhada como num baralho de verdade: índice de canto,
 // grade de pips nos números e retrato nas figuras — tudo na voz cartoon do
 // jogo (borda ink, sombra dura, letra display).
-import type { HTMLAttributes } from 'react'
+import type { CSSProperties, HTMLAttributes } from 'react'
 import type { Card as CardModel, Rank } from '../../engine'
 import { RANK_LABEL, SUIT_SYMBOL, cardName, isRedSuit } from '../../i18n/pt-BR'
 
@@ -117,4 +117,62 @@ export function CardBack({ className = '', ...rest }: CardDivProps) {
 /** Miniatura de carta já vista pelo dono (sem revelar qual é). */
 export function CardSeen({ className = '', ...rest }: CardDivProps) {
   return <div aria-hidden="true" className={`card-seen aspect-5/7 rounded-lg border-2 border-card-ink ${className}`} {...rest} />
+}
+
+// A virada cartoon e seu calendário: o flip em 3D dura 650ms (no CSS, junto
+// do pop da estrela) e o pop inteiro acaba em FLIP_TOTAL_MS — quem controla a
+// cena (a mão, na espiada) só troca o flip pela carta parada depois disso.
+export const FLIP_TOTAL_MS = 830
+
+/**
+ * Estrela de gibi das revelações: 12 pontas, ouro com contorno ink, desenhada
+ * em path para não depender de glifo de fonte (mesma regra do feltro).
+ */
+function Starburst() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 100 100" className="h-full w-full">
+      <polygon
+        points="50,0 59.3,15.2 75,6.7 75.5,24.5 93.3,25 84.8,40.7 100,50 84.8,59.3 93.3,75 75.5,75.5 75,93.3 59.3,84.8 50,100 40.7,84.8 25,93.3 24.5,75.5 6.7,75 15.2,59.3 0,50 15.2,40.7 6.7,25 24.5,24.5 25,6.7 40.7,15.2"
+        fill="var(--color-gold)"
+        stroke="var(--color-card-ink)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+interface FlipRevealProps {
+  card: CardModel
+  /** Largura da cena: as classes w-* do lugar onde a carta entra. */
+  className?: string
+  /** Classes que vão para as duas faces — o destaque (outline ouro) gira junto. */
+  faceClassName?: string
+  /** Atraso da virada, em ms: escalona a revelação (fim de rodada). */
+  delay?: number
+}
+
+/**
+ * Revelação cartoon de uma carta: o verso gira para a frente em 3D — agacha
+ * antes (anticipação), pousa com overshoot e oscila — e uma estrela estoura
+ * atrás na hora em que a face aparece. Só use quando a carta pode ser vista:
+ * a frente vai para a tela aqui dentro.
+ */
+export function FlipReveal({ card, className = '', faceClassName = '', delay = 0 }: FlipRevealProps) {
+  return (
+    <span
+      className={`relative block ${className}`}
+      style={delay ? ({ '--flip-delay': `${delay}ms` } as CSSProperties) : undefined}
+    >
+      <span className="flip-scene relative z-10 block">
+        <span className="flip-card relative block">
+          <CardFace card={card} className={`flip-side w-full ${faceClassName}`} />
+          <CardBack className={`flip-side flip-side-back absolute inset-0 ${faceClassName}`} />
+        </span>
+      </span>
+      <span aria-hidden="true" className="flip-pop pointer-events-none absolute inset-[-18%] z-0">
+        <Starburst />
+      </span>
+    </span>
+  )
 }
