@@ -1,14 +1,29 @@
-// Resultado final da partida: a última rodada, a classificação e o vencedor.
+// Resultado final da partida: a última rodada, a classificação, o vencedor e
+// o pós-jogo — cada jogador aperta "Continuar" e, quando todos estiverem
+// prontos, o servidor redistribui sozinha.
+import { MIN_PLAYERS } from '../../engine'
 import { TEXT } from '../../i18n/pt-BR'
 import { RoundResultList } from '../components/RoundResultList'
 import { useGame } from '../game-context'
 import { playerName } from '../players'
 
 interface GameOverScreenProps {
-  onRestart: () => void
+  /** Este cliente já pediu a próxima partida. */
+  meReady: boolean
+  /** Quantos lugares da sala já pediram, de quantos existem. */
+  readyCount: number
+  playerCount: number
+  onContinue: () => void
+  onLeave: () => void
 }
 
-export function GameOverScreen({ onRestart }: GameOverScreenProps) {
+export function GameOverScreen({
+  meReady,
+  readyCount,
+  playerCount,
+  onContinue,
+  onLeave,
+}: GameOverScreenProps) {
   const { table } = useGame()
   const winner = table.winnerIds[0] ? playerName(table.players, table.winnerIds[0]) : null
   // Vencedor garantido no topo; entre os demais, a menor pontuação vence e o
@@ -65,8 +80,30 @@ export function GameOverScreen({ onRestart }: GameOverScreenProps) {
         </ol>
       </section>
 
-      <button type="button" className="btn btn-primary" onClick={onRestart}>
-        {TEXT.gameOver.again}
+      {/* Pós-jogo: o botão marca este cliente como pronto; a partida nova
+          começa sozinha quando o último lugar aperta. */}
+      <div className="flex flex-col gap-1">
+        {meReady ? (
+          <p role="status" className="text-center text-lg font-semibold text-cream-muted">
+            {TEXT.gameOver.meReady}
+          </p>
+        ) : (
+          <button type="button" className="btn btn-primary text-lg" onClick={onContinue}>
+            {TEXT.gameOver.continue}
+          </button>
+        )}
+        <p role="status" className="text-center text-sm text-card-cream/70">
+          {TEXT.gameOver.readyCount(readyCount, playerCount)}
+        </p>
+        {playerCount < MIN_PLAYERS && (
+          <p role="status" className="text-center text-sm text-cream-muted">
+            {TEXT.online.room.missing(MIN_PLAYERS - playerCount)}
+          </p>
+        )}
+      </div>
+
+      <button type="button" className="btn btn-ghost" onClick={onLeave}>
+        {TEXT.online.room.leave}
       </button>
     </div>
   )

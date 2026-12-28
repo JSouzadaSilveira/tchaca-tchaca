@@ -34,6 +34,8 @@ export interface Seat {
   name: string
   token: string
   connected: boolean
+  /** Pediu outra partida no fim de jogo; zerado a cada partida que começa. */
+  ready: boolean
   conn: PlayerConnection | null
 }
 
@@ -246,7 +248,14 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
       conn.close(1013, 'servidor cheio')
       return
     }
-    const seat: Seat = { playerId: 'p1', name, token: newToken(), connected: true, conn }
+    const seat: Seat = {
+      playerId: 'p1',
+      name,
+      token: newToken(),
+      connected: true,
+      ready: false,
+      conn,
+    }
     const room: Room = {
       code: generateCode(),
       hostId: seat.playerId,
@@ -298,6 +307,7 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
       name,
       token: newToken(),
       connected: true,
+      ready: false,
       conn,
     }
     room.seats.push(seat)
@@ -346,7 +356,7 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
     const { room, seat } = session
     detach(conn)
     seat.conn = null
-    if (room.game) {
+    if (room.game && room.game.phase !== 'game-over') {
       // Em jogo o lugar permanece: a mão dele existe no estado e o token
       // permite reconectar. Sai só a linha — e a vez (ou a olhada) que era
       // dele não espera por quem já foi: o pulo sai na hora, como faria o
@@ -365,6 +375,7 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
       }
       refreshDeadline(room, now)
     } else {
+      // No lobby e no pós-jogo o lugar não tem a quem pertencer: sai da fila.
       room.seats = room.seats.filter((other) => other !== seat)
       if (room.seats.length === 0) {
         destroyRoom(room)
@@ -372,6 +383,8 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
       }
       // O anfitrião é sempre o primeiro lugar restante.
       if (room.hostId === seat.playerId) room.hostId = room.seats[0].playerId
+      // Com quem ficou todos já podem ter pedido a próxima: redistribui na hora.
+      maybeRestart(room)
     }
     markDisconnected(room)
     broadcastSync(room)
@@ -413,6 +426,38 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
     destroyRoom(room)
   }
 
+  /**
+   * Redistribui com os lugares da sala: placar zerado pelo createGame e o
+   * pedido de "pronto" recomeça do zero. Serve ao start do anfitrião no lobby
+   * e ao consenso do pós-jogo.
+   */
+  function dealNewGame(room: Room): void {
+    for (const seat of room.seats) seat.ready = false
+    room.game = createGame(
+      {
+        players: room.seats.map(({ playerId, name }) => ({ id: playerId, name })),
+        scoreLimit: room.scoreLimit,
+      },
+      rng,
+    )
+    // A olhada inicial já corre contra o relógio: ninguém segura o começo.
+    refreshDeadline(room, now)
+    broadcastSync(room)
+  }
+
+  /**
+   * No pós-jogo, redistribui quando todos os lugares pediram a próxima. Um
+   * lugar só chega a pronto apertando o botão; quem sai do pós-jogo sai da
+   * sala, então não há pedido órfão segurando o consenso.
+   */
+  function maybeRestart(room: Room): void {
+    const game = room.game
+    if (!game || game.phase !== 'game-over') return
+    if (room.seats.length < MIN_PLAYERS) return
+    if (!room.seats.every((seat) => seat.ready)) return
+    dealNewGame(room)
+  }
+
   function handleStart(conn: PlayerConnection): void {
     const session = seatByConn.get(conn)
     if (!session) {
@@ -428,21 +473,29 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
       sendError(conn, 'not-enough-players')
       return
     }
-    // Em partida em andamento não redistribui; depois do game-over, sim, com
-    // os mesmos lugares e o placar zerado pelo próprio createGame.
-    if (room.game && room.game.phase !== 'game-over') {
+    // Só o lobby aceita start; depois do fim de jogo, a próxima partida é
+    // consenso: cada lugar aperta "pronto" e o servidor redistribui sozinho.
+    if (room.game) {
       sendError(conn, 'already-started')
       return
     }
-    room.game = createGame(
-      {
-        players: room.seats.map(({ playerId, name }) => ({ id: playerId, name })),
-        scoreLimit: room.scoreLimit,
-      },
-      rng,
-    )
-    // A olhada inicial já corre contra o relógio: ninguém segura o começo.
-    refreshDeadline(room, now)
+    dealNewGame(room)
+  }
+
+  /** Pedido de revanche do pós-jogo: marca o lugar e testa o consenso. */
+  function handleReady(conn: PlayerConnection): void {
+    const session = seatByConn.get(conn)
+    if (!session) {
+      sendError(conn, 'not-in-room')
+      return
+    }
+    const { room, seat } = session
+    if (!room.game || room.game.phase !== 'game-over') return
+    if (seat.ready) return
+    seat.ready = true
+    maybeRestart(room)
+    // O consenso pode ter redistribuído (e já ter feito o sync); sem ele,
+    // todo mundo precisa ver o contador de prontos atualizar.
     broadcastSync(room)
   }
 
@@ -509,6 +562,9 @@ export function createRoomStore(options: RoomStoreOptions = {}): RoomStore {
           break
         case 'start':
           handleStart(conn)
+          break
+        case 'ready':
+          handleReady(conn)
           break
         case 'action':
           handleAction(conn, message.action)

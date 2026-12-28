@@ -8,7 +8,6 @@ import { EventList } from '../components/EventLog'
 import { ScoreboardDrawer } from '../components/ScoreboardDrawer'
 import { TchacaExplosion } from '../components/TchacaExplosion'
 import { useGame } from '../game-context'
-import { playerName } from '../players'
 import { useSettings } from '../settings/context'
 import { GameOverScreen } from '../screens/GameOverScreen'
 import { RoundSummaryScreen } from '../screens/RoundSummaryScreen'
@@ -77,20 +76,18 @@ export function OnlineGameShell() {
   } else if (table.phase === 'round-over') {
     content = resultOpen ? <RoundSummaryScreen /> : <RoundOverScreen onReveal={revealResult} />
   } else if (table.phase === 'game-over') {
-    // O anfitrião pede outra partida com `start`; o resto da mesa espera.
-    content =
-      isHost ? (
-        <>
-          <GameOverScreen onRestart={() => send({ type: 'start' })} />
-          <div className="flex justify-center pb-6">
-            <button type="button" className="btn btn-quiet" onClick={leave}>
-              {TEXT.online.room.leave}
-            </button>
-          </div>
-        </>
-      ) : (
-        <GameOverWaitingScreen onLeave={leave} />
-      )
+    // Pós-jogo é consenso: cada um aperta "Continuar" e o servidor redistribui
+    // quando todos os lugares estiverem prontos — anfitrião não decide sozinho.
+    const readyCount = room?.players.filter((player) => player.ready).length ?? 0
+    content = (
+      <GameOverScreen
+        meReady={room?.players.find((player) => player.id === myId)?.ready ?? false}
+        readyCount={readyCount}
+        playerCount={room?.players.length ?? 0}
+        onContinue={() => send({ type: 'ready' })}
+        onLeave={leave}
+      />
+    )
   } else {
     // A chave inclui o jogador da vez: online a fase `turn` se repete entre os
     // jogadores, e a remontagem precisa limpar as escolhas pendentes a cada vez.
@@ -174,24 +171,6 @@ function RoundOverScreen({ onReveal }: { onReveal: () => void }) {
         <EventList events={table.log} players={table.players} limit={3} />
       </section>
       <ScoreboardDrawer />
-    </div>
-  )
-}
-
-/** Fim de jogo para quem não é anfitrião: resultado visto, mesa espera outro começo. */
-function GameOverWaitingScreen({ onLeave }: { onLeave: () => void }) {
-  const { table } = useGame()
-  const winner = table.winnerIds[0] ? playerName(table.players, table.winnerIds[0]) : null
-
-  return (
-    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-5 px-4 py-8 text-center">
-      <h1 className="font-display text-3xl font-extrabold sm:text-4xl">{TEXT.gameOver.title}</h1>
-      {winner && <p className="text-2xl font-bold text-gold">{TEXT.gameOver.wins(winner)}</p>}
-      <p className="text-lg text-cream-muted">{TEXT.online.gameOver.waiting}</p>
-      <ScoreboardDrawer />
-      <button type="button" className="btn btn-quiet" onClick={onLeave}>
-        {TEXT.online.room.leave}
-      </button>
     </div>
   )
 }

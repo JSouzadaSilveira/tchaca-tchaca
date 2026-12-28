@@ -44,8 +44,13 @@ export function isAction(value: unknown): value is Action {
 
 function isRoomPlayer(value: unknown): value is RoomPlayerView {
   if (!isRecord(value)) return false
-  const { id, name, connected } = value
-  return isString(id) && isString(name) && typeof connected === 'boolean'
+  const { id, name, connected, ready } = value
+  return (
+    isString(id) &&
+    isString(name) &&
+    typeof connected === 'boolean' &&
+    typeof ready === 'boolean'
+  )
 }
 
 export function isRoomView(value: unknown): value is RoomView {
@@ -82,6 +87,7 @@ export function isClientMessage(value: unknown): value is ClientMessage {
       )
     case 'leave':
     case 'start':
+    case 'ready':
     case 'close-room':
       return true
     case 'action':

@@ -16,6 +16,7 @@ export function roomView(room: Room): RoomView {
       id: seat.playerId,
       name: seat.name,
       connected: seat.connected,
+      ready: seat.ready,
     })),
   }
 }

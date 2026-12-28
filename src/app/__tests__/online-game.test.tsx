@@ -8,6 +8,8 @@ import type { GameState } from '../../engine'
 import {
   actorId as actorIdOf,
   newGame,
+  openedRound,
+  playRound,
 } from '../../engine/__tests__/helpers'
 import { TEXT, cardName } from '../../i18n/pt-BR'
 import { beforeRoundEnd, facesOnScreen, handFaceIds, knownTable } from './online-fixtures'
@@ -606,5 +608,44 @@ describe('mesa online', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('pós-jogo', () => {
+  /** Partida encerrada: p1 estourou o limite de 50 pontos na rodada. */
+  function gameOverState(): GameState {
+    const state = playRound(openedRound([60, 1, 2, 3], 50))
+    if (state.phase !== 'game-over') throw new Error('fixture não chegou ao game-over')
+    return state
+  }
+
+  it('mostra o contador de prontos e Continuar manda ready para o servidor', async () => {
+    const state = gameOverState()
+    const { user, sockets } = renderOnline()
+    serverOpen(sockets[0])
+    const me = state.players[0].id
+    const room = roomOf(
+      ROOM,
+      state.players.map((p) => player(p.id, p.name)),
+    )
+    serverPush(sockets[0], { type: 'joined', playerId: me, token: TOKEN, room })
+    serverPush(sockets[0], { type: 'sync', room, game: gameSyncFor(state, me) })
+
+    expect(screen.getByText(TEXT.gameOver.title)).toBeInTheDocument()
+    expect(screen.getByText(TEXT.gameOver.readyCount(0, state.players.length))).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: TEXT.gameOver.continue }))
+    expect(sockets[0].sentPayloads()).toEqual([{ type: 'ready' }])
+
+    // O servidor confirma este cliente como pronto: o botão vira espera e o
+    // contador mostra quem já pediu.
+    const confirmed = roomOf(ROOM, [
+      player(me, state.players[0].name, true, true),
+      ...state.players.slice(1).map((p) => player(p.id, p.name)),
+    ])
+    serverPush(sockets[0], { type: 'sync', room: confirmed, game: gameSyncFor(state, me) })
+    expect(screen.getByText(TEXT.gameOver.meReady)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: TEXT.gameOver.continue })).toBeNull()
+    expect(screen.getByText(TEXT.gameOver.readyCount(1, state.players.length))).toBeInTheDocument()
   })
 })

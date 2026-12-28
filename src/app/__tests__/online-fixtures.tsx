@@ -116,8 +116,8 @@ export class FakeSocket {
   }
 }
 
-export function player(id: string, name: string, connected = true): RoomPlayerView {
-  return { id, name, connected }
+export function player(id: string, name: string, connected = true, ready = false): RoomPlayerView {
+  return { id, name, connected, ready }
 }
 
 export function roomOf(code: string, players: RoomPlayerView[]): RoomView {

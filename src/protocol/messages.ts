@@ -10,6 +10,8 @@ export interface RoomPlayerView {
   name: string
   /** False quando perdeu a conexão: o lugar continua dele, pode reconectar. */
   connected: boolean
+  /** Pediu outra partida no fim de jogo; ignorado fora dessa fase. */
+  ready: boolean
 }
 
 /** A sala por fora: código, anfitrião e quem está nela (no lobby ou em jogo). */
@@ -68,8 +70,10 @@ export type ClientMessage =
   | { type: 'leave' }
   /** Anfitrião encerra a sala de vez: todos recebem `room-closed`. */
   | { type: 'close-room' }
-  /** Anfitrião abre a partida no lobby, ou pede outra depois do fim de jogo. */
+  /** Anfitrião abre a partida no lobby. */
   | { type: 'start' }
+  /** Pede outra partida no fim de jogo; quando todos pedirem, o servidor redistribui. */
+  | { type: 'ready' }
   | { type: 'action'; action: Action }
 
 /** Motivos de recusa, todos sem detalhes internos do servidor. */

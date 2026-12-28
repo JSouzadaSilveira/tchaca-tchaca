@@ -305,7 +305,10 @@ export const TEXT = {
     badge: 'venceu',
     lastRound: 'Como ficou a última rodada',
     standings: 'Classificação final',
-    again: 'Jogar de novo',
+    continue: 'Continuar',
+    meReady: 'Você está pronto.',
+    readyCount: (ready: number, total: number) =>
+      `${ready} de ${total} prontos para outra partida.`,
   },
   rules: {
     title: 'Como jogar',
@@ -377,9 +380,6 @@ export const TEXT = {
       // O aviso cita quem caiu; quando há mais de um, a tela junta os nomes.
       disconnected: (names: string) => `${names} desconectou — aguardando reconexão.`,
       roundOverHint: 'Todas as mãos foram reveladas. Abra o resultado quando quiser.',
-    },
-    gameOver: {
-      waiting: 'Aguardando o anfitrião começar outra partida.',
     },
     // O recorde garante que todo motivo de recusa do servidor tenha frase própria.
     errors: {

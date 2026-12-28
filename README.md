@@ -59,7 +59,7 @@ O modo online assumiu decisões próprias:
 - **Tempo esgotado, a vez é pulada**: quem demora perde o turno sem virar carta. Se já havia virado (fase de decisão), a carta virada é descartada e a vez passa. Na olhada, as espiadas que faltavam a quem foi pulado caem em cartas ao acaso — todo mundo começa a rodada sabendo 2 cartas. Um pulo nunca pede tchaca-tchaca, e a volta final pode ser fechada por pulos. Quem desconecta também tem os turnos pulados no prazo — reconectar mostra os pulos no histórico.
 - Fora da vez, o jogador continua vendo a mesa e a própria mão, com um aviso de quem está na vez e o cronômetro; os controles só ficam ativos para quem está na vez.
 - Depois de uma rodada, qualquer jogador conectado pode pedir a próxima.
-- No fim do jogo, o anfitrião pode começar outra partida com os mesmos jogadores.
+- No fim do jogo, a sala vira um pós-jogo: todos veem o placar final e apertam "Continuar" quando quiserem outra partida (e podem sair da sala). Quando todos os lugares estiverem prontos, o servidor começa a partida seguinte com os mesmos lugares e o placar zerado.
 - As salas vivem na memória do processo: reiniciar o servidor encerra as partidas em andamento.
 
 ## O jogo online

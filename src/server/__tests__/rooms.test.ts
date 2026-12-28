@@ -573,7 +573,7 @@ describe('sweep', () => {
 })
 
 describe('partida dirigida até o fim', () => {
-  it('com scoreLimit 10 chega ao game-over e o host redistribui', () => {
+  function roomAtGameOver(): { store: RoomStore; code: string; host: FakeConnection; seats: SeatedConnection[] } {
     const store = createRoomStore({ rng: createSeededRng(5) })
     const host = fakeConnection()
     store.handleMessage(host.conn, raw({ type: 'create', name: 'Ana', scoreLimit: 10 }))
@@ -587,27 +587,59 @@ describe('partida dirigida até o fim', () => {
     store.handleMessage(host.conn, raw({ type: 'start' }))
     const seats: SeatedConnection[] = seatConnections(fakes)
     const rng = createSeededRng(77)
-    const taken = driveGame(store, code, seats, 600, (legal) =>
+    driveGame(store, code, seats, 600, (legal) =>
       legal[Math.floor(rng() * legal.length)],
     )
-
     const game = store.getRoom(code)?.game
-    expect(game?.phase).toBe('game-over')
-    expect(game?.winnerIds.length).toBe(1)
-    expect(taken).toBeGreaterThan(10)
+    if (game?.phase !== 'game-over') throw new Error('partida não chegou ao fim')
+    return { store, code, host, seats }
+  }
 
-    const roundBefore = game?.round ?? 0
-    // Com limite 10, o fim costuma vir na primeira rodada; rodadas extras são
-    // só desempate.
+  it('com scoreLimit 10 chega ao game-over e todos prontos redistribuem', () => {
+    const { store, code, host, seats } = roomAtGameOver()
+    const roundBefore = store.getRoom(code)?.game?.round ?? 0
+
+    // O fim de jogo não aceita mais start: a próxima partida é consenso.
     store.handleMessage(host.conn, raw({ type: 'start' }))
+    expect(host.errors()).toEqual(['already-started'])
+
+    // Um pronto sozinho não começa nada; os outros veem o contador no sync.
+    store.handleMessage(seats[0].fake.conn, raw({ type: 'ready' }))
+    expect(store.getRoom(code)?.game?.phase).toBe('game-over')
+    const readyFlags = lastSync(seats[1].fake).room.players
+    expect(readyFlags.find((player) => player.id === 'p1')?.ready).toBe(true)
+    expect(readyFlags.find((player) => player.id === 'p2')?.ready).toBe(false)
+
+    for (const seat of seats.slice(1)) {
+      store.handleMessage(seat.fake.conn, raw({ type: 'ready' }))
+    }
     const next = store.getRoom(code)?.game
     expect(next?.phase).toBe('setup')
     expect(next?.round).toBe(1)
+    // Com limite 10, o fim costuma vir na primeira rodada; rodadas extras são
+    // só desempate.
     expect(roundBefore).toBeGreaterThanOrEqual(1)
     expect(next?.players.map((player) => player.id)).toEqual(
       store.getRoom(code)?.seats.map((seat) => seat.playerId),
     )
     expect(next?.players.every((player) => player.score === 0)).toBe(true)
+    // A partida nova recomeça o pedido de prontos do zero.
+    expect(store.getRoom(code)?.seats.every((seat) => !seat.ready)).toBe(true)
+  })
+
+  it('no pós-jogo sair remove o lugar e o consenso é de quem ficou', () => {
+    const { store, code, seats } = roomAtGameOver()
+    store.handleMessage(seats[3].fake.conn, raw({ type: 'leave' }))
+
+    const room = store.getRoom(code)
+    expect(room?.seats.map((seat) => seat.playerId)).toEqual(['p1', 'p2', 'p3'])
+
+    for (const seat of seats.slice(0, 3)) {
+      store.handleMessage(seat.fake.conn, raw({ type: 'ready' }))
+    }
+    const next = store.getRoom(code)?.game
+    expect(next?.phase).toBe('setup')
+    expect(next?.players.map((player) => player.id)).toEqual(['p1', 'p2', 'p3'])
   })
 })
 
